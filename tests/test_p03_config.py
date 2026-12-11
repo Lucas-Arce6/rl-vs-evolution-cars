@@ -1,8 +1,11 @@
-"""Tests de las perillas del entorno: valores de fábrica, sí o no, errores y a quién va cada una."""
+"""Tests de las perillas del entorno y de PPO: de fábrica, sí o no, errores y a quién va cada una."""
+
+from dataclasses import fields
 
 import pytest
 
-from rl.config import EnvConfig, split_overrides
+from autos.config import Config
+from rl.config import EnvConfig, PPOConfig, split_overrides
 
 
 def test_defaults():
@@ -61,3 +64,61 @@ def test_unknown_knob_lists_both():
 def test_split_needs_field_equals_value():
     with pytest.raises(ValueError, match="campo=valor"):
         split_overrides(["random_start"])
+
+
+def test_action_repeat_must_be_whole():
+    # Un 2.0 escrito en el código pasaba la validación y rompía el `range` más tarde.
+    with pytest.raises(ValueError, match="action_repeat"):
+        EnvConfig(action_repeat=2.0)
+    with pytest.raises(ValueError, match="action_repeat"):
+        EnvConfig(action_repeat=True)
+
+
+def test_ppo_defaults_are_valid():
+    cfg = PPOConfig()
+    assert cfg.n_envs == 64
+    assert cfg.batch_size <= cfg.n_envs * cfg.n_steps
+    assert cfg.device == "cpu"
+    assert cfg.critic_neurons == 64 and cfg.critic_layers == 2
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"batch_size": 10**9},
+        {"gamma": 0.0},
+        {"gamma": 1.5},
+        {"gae_lambda": -0.1},
+        {"gae_lambda": 1.1},
+        {"clip_range": 0.0},
+        {"ent_coef": -0.01},
+        {"device": "tpu"},
+        {"critic_layers": 0},
+        {"learning_rate": 0.0},
+        {"n_envs": 0},
+        {"total_steps": 0},
+    ],
+)
+def test_ppo_rejects_bad_values(change):
+    name = next(iter(change))
+    with pytest.raises(ValueError, match=name):
+        PPOConfig(**change)
+
+
+def test_ppo_overrides():
+    cfg = PPOConfig.with_overrides(["gamma=0.995", "n_envs=16"])
+    assert cfg.gamma == 0.995 and cfg.n_envs == 16 and isinstance(cfg.n_envs, int)
+    assert cfg.device == "cpu"  # la que no se nombra queda de fábrica
+
+
+def test_split_overrides_three_ways():
+    car, env, ppo = split_overrides(
+        ["seed=3", "crash_penalty=5", "gamma=0.995"], kinds=(Config, EnvConfig, PPOConfig)
+    )
+    assert (car, env, ppo) == (["seed=3"], ["crash_penalty=5"], ["gamma=0.995"])
+
+
+def test_no_knob_name_repeats():
+    # Si dos clases tuvieran la misma perilla, --set no sabría a cuál mandarla.
+    names = [f.name for kind in (Config, EnvConfig, PPOConfig) for f in fields(kind)]
+    assert len(names) == len(set(names))

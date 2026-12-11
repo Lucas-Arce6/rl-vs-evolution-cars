@@ -68,6 +68,7 @@ class Episodes:
     since_checkpoint: (N,) segundos desde su último checkpoint nuevo (el reloj del comisario).
     best_lap: (N,) su vuelta más rápida en este intento (infinito si todavía ninguna).
     coins: (N,) las monedas que lleva juntadas en este intento.
+    start: (N,) en qué muestra de la pista largó cada uno (0 = la largada).
     driving_seconds: el total de segundos en pista de todos los autos desde que se creó: la
         "práctica" que se compara con la evolución en la etapa 3.
     """
@@ -84,6 +85,7 @@ class Episodes:
         self.since_checkpoint = np.zeros(n)
         self.best_lap = np.full(n, np.inf)
         self.coins = np.zeros(n)
+        self.start = np.zeros(n, dtype=np.int64)
         self.driving_seconds = 0.0
         self._checkpoints = np.zeros(n, dtype=np.int64)  # el mejor checkpoint de cada uno
         self._laps = np.zeros(n, dtype=np.int64)  # vueltas completas de cada uno
@@ -97,6 +99,15 @@ class Episodes:
     def active(self) -> np.ndarray:
         """(N,) True si el intento de ese auto sigue: está en pista y no se le cortó el tiempo."""
         return self.cars.alive.copy()
+
+    @property
+    def laps(self) -> np.ndarray:
+        """(N,) cuántas vueltas lleva cada uno en este intento, con la regla del P1.
+
+        Es lo más lejos que llegó en orden desde donde largó, contado en vueltas: no depende de
+        lo que pague el premio (con el premio mal puesto, las monedas suben y esto no).
+        """
+        return (self.cars.best_progress - self.start) / self.track.n_samples
 
     def observe(self, rows: np.ndarray | None = None) -> np.ndarray:
         """Lo que ve cada auto ahora: (N, I), los rayos y la velocidad, todo de 0 a 1.
@@ -146,6 +157,7 @@ class Episodes:
         self.since_checkpoint[rows] = 0.0
         self.best_lap[rows] = np.inf
         self.coins[rows] = 0.0
+        self.start[rows] = k
         self._checkpoints[rows] = k // self.cfg.checkpoint_every
         self._laps[rows] = k // n_samples
         # Si no larga en la línea, la primera vuelta que cierra es media vuelta: no se cronometra.
@@ -191,7 +203,9 @@ class Episodes:
             stuck = self._marshal(live & cars.alive)
 
             # 3. Las monedas de la pista nueva (y la multa, si chocó).
-            reward += coins_for(previous_best, cars.best_progress, hit, self.env_cfg)
+            reward += coins_for(
+                previous_best, cars.best_progress, hit, self.env_cfg, running=live & ~hit
+            )
             crashed |= hit
             stalled |= stuck
 

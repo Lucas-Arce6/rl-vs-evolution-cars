@@ -11,7 +11,9 @@ Cuando el intento de un auto termina, SB3 espera dos cosas:
   tiempo (`TimeLimit.truncated`): no es lo mismo chocar que quedarse sin tiempo;
 - que ese auto ya haya largado de nuevo solo: la observación que se devuelve es la de la largada.
 
-Da exactamente lo mismo que N `CarEnv` sueltos (hay un test que lo compara paso a paso).
+Largando en la línea, da exactamente lo mismo que N `CarEnv` sueltos (hay un test que lo compara
+paso a paso). Con `random_start`, no: la planilla sortea todas las largadas con una sola semilla,
+y cada `CarEnv` con la suya.
 """
 
 from collections.abc import Iterable, Sequence
@@ -35,13 +37,18 @@ class CarsVecEnv(VecEnv):
         n_envs: int,
         cfg: Config | None = None,
         env_cfg: EnvConfig | None = None,
-        seed: int = 0,
+        seed: int | None = None,
     ):
+        """seed: la del sorteo de las largadas al azar. Sin ella, la `seed` de la Config."""
         self.cfg = cfg or Config()
         self.env_cfg = env_cfg or EnvConfig()
         self.track = Track.from_name(self.cfg.track_name, self.cfg)
         self.episodes = Episodes(
-            n_envs, self.track, self.cfg, self.env_cfg, np.random.default_rng(seed)
+            n_envs,
+            self.track,
+            self.cfg,
+            self.env_cfg,
+            np.random.default_rng(self.cfg.seed if seed is None else seed),
         )
         self._actions = np.zeros((n_envs, 2))
         # SB3 pregunta por render_mode al crear la planilla: tiene que existir antes.
@@ -70,12 +77,14 @@ class CarsVecEnv(VecEnv):
         # Los números de NumPy pasan a números de Python de una vez por array, no uno por uno.
         crashed, stalled = result.crashed.tolist(), result.stalled.tolist()
         coins, best_lap = episodes.coins.tolist(), episodes.best_lap.tolist()
+        laps = episodes.laps.tolist()
         infos: list[dict[str, Any]] = [
             {
                 "crashed": crashed[i],
                 "stalled": stalled[i],
                 "coins": coins[i],
                 "best_lap": best_lap[i],
+                "laps": laps[i],
             }
             for i in range(self.num_envs)
         ]

@@ -245,3 +245,21 @@ def test_time_limit_looks_at_each_car_once(looked_at):
     result = drive_with_autopilot(eps)
     assert result.truncated.tolist() == [True, False, False]
     assert sum(looked_at) == 3  # el 0 al cortarse, y los otros dos al final del paso
+
+
+def test_parked_car_survival_vs_progress():
+    # Parado 60 tics (1 s): el premio mal puesto paga 60 monedas; el bueno, ninguna.
+    for reward, expected in (("survival", 60.0), ("progress", 0.0)):
+        eps = episodes(env_cfg=EnvConfig(reward=reward))
+        for _ in range(60):
+            eps.step_controls(np.zeros(1), np.zeros(1))
+        assert eps.coins[0] == expected, reward
+        assert eps.laps[0] == 0.0
+
+
+def test_laps_count_from_start():
+    eps = episodes()
+    eps.reset_rows(np.ones(1, dtype=bool), start_at=np.array([100]))
+    assert eps.start[0] == 100 and eps.laps[0] == 0.0
+    eps.cars.best_progress[0] = 100 + TRACK.n_samples // 10
+    assert eps.laps[0] == pytest.approx(0.1, abs=1 / TRACK.n_samples)

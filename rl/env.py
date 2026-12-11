@@ -77,6 +77,7 @@ class CarEnv(gymnasium.Env):
             "stalled": bool(result.stalled[0]),
             "coins": float(self.episodes.coins[0]),
             "best_lap": float(self.episodes.best_lap[0]),
+            "laps": float(self.episodes.laps[0]),
         }
         return (
             result.obs[0].astype(np.float32),
