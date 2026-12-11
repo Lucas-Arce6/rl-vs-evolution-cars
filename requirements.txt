@@ -1,0 +1,12 @@
+# Versiones fijas: las mismas con las que se entrenó y se midió todo (Python 3.13).
+numpy==2.5.5
+pygame==2.6.1
+matplotlib==3.11.2
+gymnasium==1.4.0
+stable-baselines3==2.9.2
+# PyTorch: el de CPU alcanza, porque PPO con una red tan chica corre en el procesador.
+torch==2.15.0
+
+# Para desarrollar: tests y formato.
+pytest==9.2.0
+ruff==0.17.6
