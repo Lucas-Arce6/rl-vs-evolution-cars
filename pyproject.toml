@@ -1,0 +1,11 @@
+[project]
+name = "rl-vs-evolution-cars"
+version = "0.1.0"
+description = "The car from neuroevolution-cars learning by reward with PPO, against a genetic algorithm."
+requires-python = ">=3.13"
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
