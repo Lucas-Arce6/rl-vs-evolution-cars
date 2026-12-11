@@ -68,6 +68,17 @@ def test_sb3_seed_is_used():
     assert not np.array_equal(first, other)
 
 
+def test_vec_env_uses_cfg_seed():
+    # Sin semilla propia, la planilla sortea las largadas al azar con la `seed` de la Config.
+    def starts(seed: int, cfg_seed: int | None = None) -> np.ndarray:
+        cfg = Config(seed=seed)
+        env_cfg = EnvConfig(random_start=True)
+        return CarsVecEnv(8, cfg, env_cfg, seed=cfg_seed).reset()
+
+    assert np.array_equal(starts(5), starts(0, cfg_seed=5))
+    assert not np.array_equal(starts(5), starts(6))
+
+
 def test_attributes_for_sb3():
     vec = CarsVecEnv(3)
     assert vec.get_attr("render_mode") == [None, None, None]
@@ -116,3 +127,17 @@ def test_each_car_is_looked_at_once_per_step(monkeypatch):
         endings += int(dones.sum())
         assert sum(counts) == n
     assert endings > 0
+
+
+def test_vec_env_reports_laps():
+    # El info del intento que termina trae sus vueltas (las de antes de volver a largar).
+    vec = CarsVecEnv(2, cfg=Config(race_seconds=0.5))
+    vec.reset()
+    straight = np.array([[0.0, 5.0], [0.0, 5.0]], np.float32)
+    for _ in range(30):
+        _, _, dones, infos = vec.step(straight)
+    assert dones.all()
+    n_samples = vec.track.n_samples
+    for info in infos:
+        assert info["laps"] > 0
+        assert info["laps"] * n_samples == info["coins"]  # con el premio de fábrica, igual

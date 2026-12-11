@@ -49,7 +49,7 @@ class RewardDrive:
         self.cfg = cfg
         self.env_cfg = env_cfg
         self.use_autopilot = use_autopilot
-        self.episodes = Episodes(1, track, cfg, env_cfg, np.random.default_rng(0))
+        self.episodes = Episodes(1, track, cfg, env_cfg, np.random.default_rng(cfg.seed))
         self.step_seconds = cfg.dt * env_cfg.action_repeat  # cuánto dura cada paso
         self.attempt = 0
         self.best_coins: float | None = None
