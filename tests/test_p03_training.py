@@ -10,12 +10,22 @@ import pytest
 import torch
 
 from autos.config import Config
-from autos.storage import load_champion
+from autos.storage import ARRAYS, load_champion
+from rl.comparison import elect
 from rl.config import EnvConfig, PPOConfig
 from rl.evaluation import take_exam
 from rl.pilot import raw_outputs
 from rl.storage import load_pilot
-from rl.training import build_model, cars_env, doubt, export_critic, export_pilot, train
+from rl.training import (
+    Coach,
+    build_model,
+    cars_env,
+    doubt,
+    export_critic,
+    export_pilot,
+    ppo_run,
+    train,
+)
 
 CHAMPION = Path(__file__).resolve().parents[1] / "champions" / "parque-gen29.npz"
 TOY_CFG = Config(race_seconds=0.5)  # intentos cortos: en 64 pasos termina alguno
@@ -122,3 +132,61 @@ def test_exam_matches_p01_race():
     assert exam.laps == pytest.approx(1889 / 360)
     assert exam.ending == "time" and exam.seconds == pytest.approx(45.0)
     assert exam.best_lap == pytest.approx(champion.best_lap)
+
+
+# --- Con presupuesto de manejo (etapa 3) ---------------------------------------------------
+
+BUDGET = 40.0  # segundos de manejo: unas 5 rondas del juguete (4 autos × 32 pasos por ronda)
+
+
+def budget_train(budget=BUDGET):
+    return train(TOY_CFG, EnvConfig(), TOY_PPO, budget_seconds=budget)
+
+
+def same_brains(a, b) -> bool:
+    return all(np.array_equal(getattr(a, k), getattr(b, k)) for k in ARRAYS)
+
+
+def test_ppo_fits_budget_with_final_exam():
+    coach = budget_train()
+    assert coach.practice_seconds <= BUDGET
+    assert coach.practice_seconds > BUDGET - 2 * TOY_CFG.race_seconds - 1  # gasta casi todo
+    last = coach.candidates[-1]
+    assert last.exam == coach.final.exam  # el último candidato es el examen final
+    assert last.practice_seconds == coach.practice_seconds
+    hours = [c.practice_seconds for c in coach.candidates]
+    assert hours == sorted(hours) and len(coach.candidates) == len(coach.rounds) + 1
+
+
+def test_exam_seconds_count():
+    coach = budget_train()
+    exams = [c.exam.seconds for c in coach.candidates]
+    assert coach.exam_seconds == pytest.approx(sum(exams))
+    assert coach.practice_seconds == coach.driving_seconds + coach.exam_seconds
+
+
+def test_coach_best_is_elected():
+    coach = budget_train()
+    elected = elect(coach.candidates, BUDGET)
+    assert same_brains(coach.best.brains, elected.brains)
+    assert coach.best.laps == elected.exam.laps
+
+
+def test_budget_too_small_is_rejected():
+    with pytest.raises(ValueError, match="presupuesto"):
+        budget_train(budget=0.5)
+
+
+def test_without_budget_nothing_changes():
+    # Sin presupuesto, train es lo de la etapa 2: aprender total_steps con la libreta.
+    reference = build_model(TOY_CFG, EnvConfig(), TOY_PPO)
+    reference.learn(TOY_PPO.total_steps, callback=Coach(TOY_CFG, EnvConfig(), TOY_PPO))
+    assert same_brains(export_pilot(toy_train().model), export_pilot(reference))
+
+
+def test_ppo_run():
+    run, pilot = ppo_run(TOY_CFG, EnvConfig(), TOY_PPO, BUDGET)
+    assert run.method == "ppo" and run.seed == TOY_CFG.seed and run.budget_seconds == BUDGET
+    assert all(c.practice_seconds <= BUDGET for c in run.candidates)
+    assert run.wall_seconds == run.candidates[-1].wall_seconds
+    assert same_brains(pilot.brains, elect(run.candidates, BUDGET).brains)

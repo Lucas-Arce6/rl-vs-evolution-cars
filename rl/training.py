@@ -14,6 +14,11 @@ Cómo aprende PPO, en criollo: alterna **practicar** y **estudiar**.
 
 Cada vuelta de 1 y 2 es una **ronda**. La libreta (`Coach`) anota cómo viene cada ronda y, cada
 tanto, examina al piloto sin duda (en la tanda del P1) y guarda al mejor.
+
+Etapa 3: también se puede entrenar con un **presupuesto de horas de manejo** en vez de un número
+de pasos (`budget_seconds`), para compararlo con la evolución con la misma vara. Ahí cuentan la
+práctica de la planilla y también los exámenes (son manejo en pista), y cada examen es un
+candidato de la comparación (`rl/comparison.py`).
 """
 
 import math
@@ -32,9 +37,10 @@ from torch import nn
 from autos.brain import Brains
 from autos.config import Config
 from autos.track import Track
+from rl.comparison import Candidate, Run
 from rl.config import EnvConfig, PPOConfig
 from rl.critic import Critic
-from rl.evaluation import Exam, take_exam
+from rl.evaluation import Exam, better, take_exam
 from rl.storage import Pilot, save_pilot
 from rl.vec_env import CarsVecEnv
 
@@ -147,8 +153,12 @@ class Coach(BaseCallback):
 
     rounds: una `Round` por ronda terminada (su examen es el de antes de estudiar).
     final: cómo quedó al final, después del último estudio (None hasta `final_exam`).
-    best: el mejor piloto examinado hasta ahora (más vueltas; a igualdad, vuelta más rápida).
+    best: el mejor piloto examinado hasta ahora, con la regla `better` (más vueltas; a igualdad,
+        vuelta más rápida).
     studying: True mientras estudia (entre el fin de una práctica y el principio de la otra).
+    exam_seconds: los segundos de manejo de todos los exámenes sumados.
+    candidates: un `Candidate` por examen, en orden (el final lleva el número de la última
+        ronda, como en `final`).
     """
 
     def __init__(
@@ -158,15 +168,20 @@ class Coach(BaseCallback):
         ppo_cfg: PPOConfig,
         save_path: Path | None = None,
         on_round: Callable[[Round], None] | None = None,
+        on_candidate: Callable[[Candidate], None] | None = None,
     ):
         super().__init__()
         self.cfg, self.env_cfg, self.ppo_cfg = cfg, env_cfg, ppo_cfg
         self.save_path = save_path
         self.on_round = on_round
+        self.on_candidate = on_candidate
         self.track = Track.from_name(cfg.track_name, cfg)
         self.rounds: list[Round] = []
         self.final: Round | None = None
         self.best: Pilot | None = None
+        self._best_exam: Exam | None = None
+        self.candidates: list[Candidate] = []
+        self.exam_seconds = 0.0
         self.studying = False
         self.attempts = 0
         self._recent: deque[tuple[float, float]] = deque(maxlen=RECENT_ATTEMPTS)
@@ -206,11 +221,26 @@ class Coach(BaseCallback):
         """Segundos de manejo hasta ahora: el tiempo en pista de todos los autos sumado."""
         return cars_env(self.model).episodes.driving_seconds
 
+    @property
+    def practice_seconds(self) -> float:
+        """La vara de la comparación: el manejo de la planilla más el de los exámenes."""
+        return self.driving_seconds + self.exam_seconds
+
     def examine(self, number: int) -> Exam:
-        """Examina al piloto de ahora sin duda y, si es el mejor, lo guarda."""
+        """Examina al piloto de ahora sin duda, lo anota como candidato y, si es el mejor, lo guarda."""
         brains = export_pilot(self.model)
         exam = take_exam(brains, self.cfg, self.track)
-        if self.best is None or (exam.laps, -exam.best_lap) > (self.best.laps, -self.best.best_lap):
+        self.exam_seconds += exam.seconds
+        candidate = Candidate(
+            point=number,
+            practice_seconds=self.practice_seconds,
+            wall_seconds=time.perf_counter() - self._start,
+            exam=exam,
+            brains=brains,
+        )
+        self.candidates.append(candidate)
+        if better(exam, self._best_exam):
+            self._best_exam = exam
             self.best = Pilot(
                 brains=brains,
                 critic=export_critic(self.model),
@@ -225,6 +255,8 @@ class Coach(BaseCallback):
             )
             if self.save_path is not None:
                 save_pilot(self.save_path, self.best)
+        if self.on_candidate is not None:
+            self.on_candidate(candidate)
         return exam
 
     def _snapshot(self, number: int, exam: Exam | None) -> Round:
@@ -254,6 +286,30 @@ class Coach(BaseCallback):
         return self.final
 
 
+class Budget(BaseCallback):
+    """El tope de horas de manejo: corta el entrenamiento antes de pasarse del presupuesto.
+
+    Analogía: el cuentakilómetros con una reserva. Frena cuando lo que se gastó, más lo que
+    puede gastar el paso que viene, más dos exámenes (el de la ronda y el final), ya no entra en
+    el presupuesto. Así ningún candidato, ni siquiera el examen final, se pasa (hay un test).
+    """
+
+    def __init__(self, coach: Coach, budget_seconds: float):
+        super().__init__()
+        self.coach = coach
+        self.budget_seconds = budget_seconds
+        self.reserve = reserve_seconds(coach.cfg, coach.env_cfg, coach.ppo_cfg)
+
+    def _on_step(self) -> bool:
+        return self.coach.practice_seconds + self.reserve <= self.budget_seconds
+
+
+def reserve_seconds(cfg: Config, env_cfg: EnvConfig, ppo_cfg: PPOConfig) -> float:
+    """Lo que hay que dejar libre del presupuesto: un paso de toda la planilla y dos exámenes."""
+    step = ppo_cfg.n_envs * env_cfg.action_repeat * cfg.dt
+    return step + 2 * cfg.race_seconds
+
+
 def train(
     cfg: Config,
     env_cfg: EnvConfig,
@@ -262,6 +318,8 @@ def train(
     zip_path: Path | None = None,
     watchers: Callable[[Coach], Sequence[BaseCallback]] | None = None,
     on_round: Callable[[Round], None] | None = None,
+    budget_seconds: float | None = None,
+    on_candidate: Callable[[Candidate], None] | None = None,
 ) -> Coach:
     """Entrena `total_steps` pasos y devuelve la libreta (con el modelo en `coach.model`).
 
@@ -271,13 +329,53 @@ def train(
         antes que la libreta: el cartel de estudiar aparece antes del examen. Si uno corta el
         entrenamiento, se examina y se guarda igual.
     on_round: se llama con cada ronda terminada (para imprimir una línea).
+    budget_seconds: con un presupuesto de manejo (etapa 3), `total_steps` deja de mandar:
+        entrena hasta gastarlo (ver `Budget`).
+    on_candidate: se llama con cada examen (cada candidato de la comparación).
     """
+    total_steps = ppo_cfg.total_steps
+    if budget_seconds is not None:
+        reserve = reserve_seconds(cfg, env_cfg, ppo_cfg)
+        if budget_seconds < reserve:
+            raise ValueError(
+                f"el presupuesto de manejo ({budget_seconds:g} s) no alcanza ni para un paso de "
+                f"los {ppo_cfg.n_envs} autos y dos exámenes: hacen falta {reserve:g} s"
+            )
+        # Un tope holgado: `Budget` corta mucho antes (cada paso suma al menos un tic).
+        total_steps = math.ceil(budget_seconds / cfg.dt) + ppo_cfg.round_steps
     model = build_model(cfg, env_cfg, ppo_cfg)
-    coach = Coach(cfg, env_cfg, ppo_cfg, save_path, on_round)
+    coach = Coach(cfg, env_cfg, ppo_cfg, save_path, on_round, on_candidate)
     others = list(watchers(coach)) if watchers is not None else []
-    model.learn(ppo_cfg.total_steps, callback=CallbackList([*others, coach]))
+    budget = [Budget(coach, budget_seconds)] if budget_seconds is not None else []
+    model.learn(total_steps, callback=CallbackList([*others, coach, *budget]))
     coach.final_exam()
     if zip_path is not None:
         zip_path.parent.mkdir(parents=True, exist_ok=True)
         model.save(zip_path)
     return coach
+
+
+def ppo_run(
+    cfg: Config,
+    env_cfg: EnvConfig,
+    ppo_cfg: PPOConfig,
+    budget_seconds: float,
+    save_path: Path | None = None,
+    on_candidate: Callable[[Candidate], None] | None = None,
+) -> tuple[Run, Pilot]:
+    """Una corrida de PPO para la comparación: entrena hasta gastar el presupuesto de manejo.
+
+    Devuelve la corrida (un candidato por examen) y el mejor piloto, que es el que elige `elect`
+    (la misma regla, hay un test). save_path: dónde guardar ese piloto, o None.
+    """
+    coach = train(
+        cfg,
+        env_cfg,
+        ppo_cfg,
+        save_path,
+        budget_seconds=budget_seconds,
+        on_candidate=on_candidate,
+    )
+    candidates = tuple(coach.candidates)
+    run = Run("ppo", cfg.seed, budget_seconds, candidates, candidates[-1].wall_seconds)
+    return run, coach.best
