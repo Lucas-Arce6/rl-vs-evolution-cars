@@ -17,6 +17,11 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from autos.config import Config
+from rl.config import EnvConfig, PPOConfig
+
+TOP_MARGIN = 1.15  # la escala de la tira, un 15% arriba de lo que espera yendo a fondo
+
 
 @dataclass(frozen=True, eq=False)
 class Critic:
@@ -57,3 +62,23 @@ class Critic:
         for w, b in zip(self.weights[:-1], self.biases[:-1], strict=True):
             h = np.tanh(h @ w.T + b)
         return (h @ self.weights[-1].T + self.biases[-1])[:, 0]
+
+
+def expected_top(cfg: Config, env_cfg: EnvConfig, ppo_cfg: PPOConfig) -> float:
+    """La escala fija de la tira del comentarista: un poco más de lo que esperaría a fondo.
+
+    Cada tic a fondo sobre la línea del medio paga `max_speed × dt / sample_spacing` monedas
+    (con el premio bueno; con el mal puesto, una por tic). Cada decisión dura `action_repeat`
+    tics, y las monedas de las decisiones que vienen valen cada vez menos (`gamma`, que se
+    aplica por decisión, no por tic). Cortando por adentro de las curvas se pasan muestras más
+    rápido que eso: por eso el margen de `TOP_MARGIN`. La escala es fija para que un hueco en
+    la tira sea de verdad.
+    """
+    per_tick = env_cfg.coin_value * (
+        1.0 if env_cfg.reward == "survival" else cfg.max_speed * cfg.dt / cfg.sample_spacing
+    )
+    per_decision = per_tick * env_cfg.action_repeat
+    decisions = cfg.race_seconds / cfg.dt / env_cfg.action_repeat
+    gamma = ppo_cfg.gamma
+    horizon = decisions if gamma >= 1 else (1 - gamma**decisions) / (1 - gamma)
+    return per_decision * horizon * TOP_MARGIN

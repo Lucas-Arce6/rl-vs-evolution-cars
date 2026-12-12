@@ -13,6 +13,7 @@ import numpy as np
 import pygame
 import pytest
 
+import rl.critic
 import train_ppo
 from autos import theme
 from autos.config import Config
@@ -146,7 +147,7 @@ def test_screenshot():
 def test_expected_top_is_full_speed_without_stopping():
     top = train_ppo.expected_top(CFG, EnvConfig(), PPOConfig())
     # A fondo, 320 px/s son 2/3 de moneda por tic; con gamma 0,99 mira ~100 tics adelante.
-    margin = train_ppo.TOP_MARGIN
+    margin = rl.critic.TOP_MARGIN  # vive con expected_top, en rl/critic.py
     assert top == pytest.approx(2 / 3 * 100 * margin, rel=0.01)
     survival = train_ppo.expected_top(CFG, EnvConfig(reward="survival"), PPOConfig())
     assert survival == pytest.approx(100 * margin, rel=0.01)

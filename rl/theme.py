@@ -18,3 +18,12 @@ EVOLUTION = theme.LEADER  # #257DE0
 PPO = (0xD9, 0x69, 0x2A)  # #D9692A (el naranja de la red, #C8661A, queda para pesos negativos)
 
 METHOD_COLORS = {"evolucion": EVOLUTION, "ppo": PPO}
+
+# Etapa 4, los rayos de cada uno en el cara a cara: un tono claro de su color. Es el par de las
+# trazadas del P1 (acelerador y freno), ya validado sobre el asfalto: contraste de 3:1 y se
+# distinguen con daltonismo.
+RAY_COLORS = {"evolucion": theme.TRAIL_GAS, "ppo": theme.TRAIL_BRAKE}
+
+# Etapa 4, las franjas de las curvas en el gráfico del comentarista: entre el panel y las rayitas
+# que separan bloques (RULE), para que se vean sin tapar las líneas.
+CURVE_BAND = (0xDF, 0xE3, 0xE6)
