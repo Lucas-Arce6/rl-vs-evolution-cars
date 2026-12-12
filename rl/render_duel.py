@@ -101,7 +101,7 @@ def verdict_lines(verdict: Verdict, rivals: tuple[Rival, Rival]) -> tuple[str, s
     winner, loser = verdict.winner, 1 - verdict.winner
     title = f"Ganó {spoken(rivals[winner])}"
     won, lost = verdict.exams[winner], verdict.exams[loser]
-    if won.ending != "time":  # quedaron afuera los dos: que no suene a que el ganador terminó
+    if won.ending != "time" and lost.ending != "time":  # quedaron afuera los dos
         both = (
             "Los dos chocaron"
             if won.ending == lost.ending == "crash"
@@ -115,6 +115,11 @@ def verdict_lines(verdict: Verdict, rivals: tuple[Rival, Rival]) -> tuple[str, s
     if lost.ending == "stall":
         return title, f"A {name} {pronoun} sacó el comisario a los {lost.seconds:.1f} s"
     detail = f"{won.laps:.2f} contra {lost.laps:.2f} vueltas"
+    if won.ending == "crash":  # llegó más lejos y después chocó: que no suene a que terminó
+        return title, f"{detail}, aunque chocó a los {won.seconds:.1f} s"
+    if won.ending == "stall":
+        pronoun = SPOKEN.get(rivals[winner].key, (rivals[winner].name, "lo"))[1]
+        return title, f"{detail}, aunque {pronoun} sacó el comisario a los {won.seconds:.1f} s"
     if verdict.interval is not None:
         detail += f", {verdict.interval:.2f} s adelante"
     return title, detail

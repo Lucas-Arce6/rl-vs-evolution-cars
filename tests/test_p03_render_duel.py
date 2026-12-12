@@ -135,6 +135,13 @@ def test_both_out_says_so():
         "Ganó la evolución",
         "Los dos quedaron afuera y la evolución llegó más lejos",
     )
+    # El ganador chocó tarde, pero el otro aguantó hasta el final con menos vueltas.
+    late = Verdict(exams=(exam("crash", 4.9, 40.2), exam("time", 4.8, 45.0)), winner=0,
+                   interval=None)  # fmt: skip
+    assert verdict_lines(late, RIVALS) == (
+        "Ganó la evolución",
+        "4.90 contra 4.80 vueltas, aunque chocó a los 40.2 s",
+    )
 
 
 def test_track_words():
