@@ -1,0 +1,12 @@
+# Los tests en GitHub Actions (Linux, sin placa de video): lo mismo que requirements.txt, con
+# PyTorch solo CPU (unos 200 MB en vez de 3 GB). Mismas versiones: un test lo vigila.
+--extra-index-url https://download.pytorch.org/whl/cpu
+numpy==2.5.5
+pygame==2.6.1
+matplotlib==3.11.2
+gymnasium==1.4.0
+stable-baselines3==2.9.2
+torch==2.15.0+cpu
+pytest==9.2.0
+ruff==0.17.6
+pygbag==0.9.3

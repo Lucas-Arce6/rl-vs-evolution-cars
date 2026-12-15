@@ -3,7 +3,7 @@ r"""Etapa 4: el cara a cara. El campeón de la evolución contra el piloto de PP
 Corren juntos, como fantasmas que no se chocan: es una tanda del Proyecto 1 con dos cerebros. El
 panel dice quién va adelante y por cuánto, el tiempo de cada vuelta de cada uno y lo que espera
 cobrar el piloto de PPO según su comentarista. De fábrica corren los elegidos de la comparación
-de la etapa 3 (semilla 0, 20 h de manejo cada uno), que vienen en champions/.
+de la etapa 3 (semilla 0, elegidos de corridas de 20 h de manejo), que vienen en champions/.
 
 Correr (desde la carpeta neural_networks, con el entorno .venv). En VS Code: "Ejecutar y
 depurar" → "Premios: el cara a cara". En PowerShell:
@@ -18,6 +18,10 @@ En Git Bash, con el entorno activado:
 Guardar una captura o grabar el GIF sin abrir ventana (el GIF necesita ffmpeg):
     SDL_VIDEODRIVER=dummy python proyectos/p03_refuerzo/duel.py --screenshot runs/p03/etapa4.png
     SDL_VIDEODRIVER=dummy python proyectos/p03_refuerzo/duel.py --record runs/p03/duelo.gif
+
+El gráfico de la vuelta del comentarista, con el auto de siempre y con uno más rápido:
+    python proyectos/p03_refuerzo/duel.py --chart runs/p03/comentarista.png            # castellano
+    python proyectos/p03_refuerzo/duel.py --chart docs/media/critic-lap.png --lang en  # inglés
 """
 
 import argparse
@@ -40,10 +44,11 @@ from rl.storage import load_pilot
 HERE = Path(__file__).parent
 EVOLUTION_PATH = HERE / "champions" / "duelo-evolucion.npz"  # los elegidos de la etapa 3
 PPO_PATH = HERE / "champions" / "duelo-ppo.npz"
-SHIPPED_NOTE = "Elegidos con 20 h de manejo cada uno"
+SHIPPED_NOTE = "Elegidos de corridas de 20 h de manejo"
 RECORD_FPS = 20  # cuadros por segundo del GIF (la tanda siempre corre a 60 tics por segundo)
 RECORD_WIDTH = 1100  # ancho del GIF, en píxeles
 HOLD_SECONDS = 3.0  # el último cuadro (con el resultado) queda quieto este tiempo
+FASTER_SPEED = 360  # el auto más rápido del gráfico del comentarista (aprendieron con 320)
 
 
 # --- Los rivales -----------------------------------------------------------------------------
@@ -54,8 +59,11 @@ def load_rivals(evolution: Path, ppo: Path) -> tuple[Rival, Rival]:
     return rival_from_champion(load_champion(evolution)), rival_from_pilot(load_pilot(ppo))
 
 
-def note_for(evolution: Path, ppo: Path) -> str:
-    """El renglón del panel que dice de dónde salen los rivales."""
+def note_for(evolution: Path, ppo: Path, overrides: list[str] | None = None) -> str:
+    """El renglón del panel que dice de dónde salen los rivales o, con --set, qué se cambió del
+    mundo (si no, la captura de un choque con max_speed=360 diría que corren como siempre)."""
+    if overrides:
+        return "Perillas: " + ", ".join(overrides)
     if (evolution, ppo) == (EVOLUTION_PATH, PPO_PATH):
         return SHIPPED_NOTE
     return f"{evolution.name} contra {ppo.name}"
@@ -167,6 +175,23 @@ def record_duel(rivals, cfg: Config, track_name: str, note: str, path: Path, spe
     print(f"Guardado {path}: {frames} cuadros, {size:.1f} MB")
 
 
+# --- El gráfico del comentarista -------------------------------------------------------------
+
+
+def save_chart(rivals, overrides: list[str], track_name: str, path: Path, lang: str) -> None:
+    """La primera vuelta del comentarista con el auto de siempre y con el más rápido."""
+    from rl.critic_chart import commentator_trace, save_critic_chart  # trae matplotlib: solo acá
+
+    normal_cfg = duel_config(*rivals, overrides)
+    faster_cfg = duel_config(*rivals, [*overrides, f"max_speed={FASTER_SPEED}"])
+    normal = commentator_trace(rivals, normal_cfg, track_name)
+    faster = commentator_trace(rivals, faster_cfg, track_name)
+    track = Duel(rivals, normal_cfg, track_name).track
+    speeds = (normal_cfg.max_speed, faster_cfg.max_speed)
+    save_critic_chart(normal, faster, track, path, lang, speeds, track_name)
+    print(f"Gráfico guardado en {path}")
+
+
 # --- El programa -----------------------------------------------------------------------------
 
 
@@ -193,6 +218,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     )
     parser.add_argument("--record", type=Path, help="grabar la tanda entera en este .gif o .mp4")
     parser.add_argument(
+        "--chart", type=Path, help="guardar el gráfico de la vuelta del comentarista en este PNG"
+    )
+    parser.add_argument("--lang", choices=["es", "en"], default="es", help="idioma del gráfico")
+    parser.add_argument(
         "--speed",
         type=float,
         default=2.0,
@@ -208,11 +237,14 @@ def main(argv: list[str] | None = None) -> None:
         cfg = duel_config(*rivals, args.set)
     except (FileNotFoundError, ValueError) as error:
         raise SystemExit(f"No pude arrancar: {error}") from None
-    note = note_for(args.evolution, args.ppo)
+    note = note_for(args.evolution, args.ppo, args.set)
     track_name = args.track or rivals[0].cfg.track_name
 
     if args.headless:
         print_duel(rivals, cfg, note)
+        return
+    if args.chart:
+        save_chart(rivals, args.set, track_name, args.chart, args.lang)
         return
 
     pygame.init()

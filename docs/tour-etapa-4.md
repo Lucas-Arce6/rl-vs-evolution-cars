@@ -103,7 +103,7 @@ pausa, V los rayos, C los checkpoints.
   con el resultado quieto 3 s al final. Los cuadros salen del **mismo dibujo** de la ventana y
   ffmpeg solo los junta: no hay edición. Para que pese poco, ffmpeg arma una paleta para toda la
   toma y en cada cuadro guarda solo lo que cambió (la pista no se mueve).
-- **Recibe → devuelve:** los cuadros → `docs/duelo-parque.gif` (2,9 MB, 1100 px de ancho).
+- **Recibe → devuelve:** los cuadros → `docs/media/duel-parque.gif` (2,9 MB, 1100 px de ancho; hasta la etapa 4 estaba en `docs/duelo-parque.gif`).
 - **Perilla:** `--speed` (cuántas veces más rápido), `RECORD_FPS` y `RECORD_WIDTH`.
 - **Síntoma si anda mal:** sin ffmpeg instalado, avisa con cómo instalarlo
   (`winget install ffmpeg`). Si ffmpeg se corta a mitad de camino, avisa en vez de dejar un
@@ -118,7 +118,7 @@ En Git Bash con el entorno activado (o "Premios: el cara a cara" en VS Code y le
    python proyectos/p03_refuerzo/duel.py --set max_speed=360
    ```
    Los dos chocan a los 7 s, en la horquilla de los tres cuartos: **justo donde el comentarista
-   se preocupaba**. Mirá el gráfico: antes de chocar cae a 26 monedas, lo ve venir. En la
+   se preocupaba**. Mirá el gráfico: antes de chocar cae a 26 monedas. En la
    Costanera chocan en la primera horquilla, también su pozo.
 2. **Una pista más angosta, en la pista nueva:**
    ```

@@ -142,11 +142,19 @@ def track_words(rivals: tuple[Rival, Rival], track_name: str) -> str:
 class DuelRenderer:
     """Dibuja un cuadro del cara a cara: la pista con los dos autos y el panel."""
 
-    def __init__(self, surface: pygame.Surface, track: Track, cfg: Config):
+    def __init__(
+        self,
+        surface: pygame.Surface,
+        track: Track,
+        cfg: Config,
+        keys: list[tuple[list[str], str]] = KEYS,
+    ):
+        """`keys`: las teclas que lista el panel (la demo web tiene otras: sin Esc y con F)."""
         pygame.font.init()
         self.surface = surface
         self.track = track
         self.cfg = cfg
+        self.keys = keys
         self.background = build_track_surface(track, cfg)
         self.gates_layer = build_gates_layer(track, cfg)
         self.racing = {k: CarSprites(cfg, c) for k, c in METHOD_COLORS.items()}
@@ -187,7 +195,7 @@ class DuelRenderer:
             surface.blit(image, rect)
         if duel.done:
             self._result_card(duel)
-        draw_duel_panel(surface, duel, self.cfg, note, self.chart)
+        draw_duel_panel(surface, duel, self.cfg, note, self.chart, self.keys)
 
     def tag_rects(self, duel: Duel) -> list[pygame.Rect]:
         """Dónde va el cartelito de cada uno (para los tests)."""
@@ -277,6 +285,7 @@ def draw_duel_panel(
     cfg: Config,
     note: str,
     chart: "CommentatorChart | None" = None,
+    keys: list[tuple[list[str], str]] = KEYS,
 ) -> float:
     """El panel de la derecha. Devuelve dónde termina lo de arriba (no pisa las teclas)."""
     chart = chart or CommentatorChart(cfg.panel_width - 2 * PAD, CHART_HEIGHT)
@@ -310,13 +319,13 @@ def draw_duel_panel(
     y = _rule(surface, x, y + 10, width)
     y = _commentator(surface, duel, x, y, width, chart)
 
-    draw_keys(surface, KEYS, x, cfg.window_height - PAD)
+    draw_keys(surface, keys, x, cfg.window_height - PAD)
     return y
 
 
-def duel_keys_top(cfg: Config) -> float:
+def duel_keys_top(cfg: Config, keys: list[tuple[list[str], str]] = KEYS) -> float:
     """Dónde empieza la lista de teclas del panel del cara a cara."""
-    return keys_top(KEYS, cfg.window_height - PAD)
+    return keys_top(keys, cfg.window_height - PAD)
 
 
 def _rule(surface, x: float, y: float, width: float) -> float:
@@ -428,7 +437,7 @@ def _commentator(surface, duel: Duel, x: float, y: float, width: float, chart) -
     unit = theme.font(16).render("monedas", True, theme.INK_SOFT, theme.PANEL)
     surface.blit(unit, (x + big.get_width() + 6, baseline - theme.font(16).get_ascent()))
     # A la derecha, qué quiere decir el número.
-    # Si el piloto ya no corre, el número es lo último que dijo (un choque, lo vio venir).
+    # Si el piloto ya no corre, el número es lo último que dijo (si chocó, lo de justo antes).
     words = ("espera cobrar", "desde donde está")
     if not duel.race.cars.alive[1] and not (duel.done and duel.verdict().exams[1].ending == "time"):
         words = ("lo último que dijo", "antes de salir")
