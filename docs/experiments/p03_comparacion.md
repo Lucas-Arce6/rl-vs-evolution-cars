@@ -33,7 +33,7 @@ Las mismas cuentas por semilla, con la generación o ronda de cada elegido, en
 
 ## Lectura en criollo
 
-1. **La evolución aprende con mucho menos manejo.** Da su primera vuelta entera con 9 a 20
+1. **La evolución aprende con mucho menos manejo.** Da su primera vuelta entera con 8 a 20
    minutos de manejo; PPO necesita entre 1 y 2 horas. En la semilla 0, la generación 2 de la
    evolución ya hace 4,86 vueltas con 0,33 h. Es lo que esperábamos: el cerebro es chico (74
    números) y probar 200 cerebros enteros a la vez es muy buen negocio cuando hay pocos números.

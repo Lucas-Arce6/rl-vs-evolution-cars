@@ -64,3 +64,25 @@ def test_record_without_ffmpeg(monkeypatch):
 def test_record_gif():
     duel.main(["--record", "duelo.gif", "--set", "race_seconds=1"])
     assert Path("duelo.gif").read_bytes()[:6] == b"GIF89a"
+
+
+def test_chart_writes_the_commentator_lap():
+    duel.main(["--chart", "graficos/comentarista.png", "--lang", "en"])
+    assert Path("graficos/comentarista.png").stat().st_size > 10_000
+
+
+def test_note_says_when_the_world_changed():
+    """Con --set, el panel no puede decir que corren como los eligieron: dice qué se cambió."""
+    assert duel.note_for(duel.EVOLUTION_PATH, duel.PPO_PATH) == duel.SHIPPED_NOTE
+    note = duel.note_for(duel.EVOLUTION_PATH, duel.PPO_PATH, ["max_speed=360"])
+    assert "max_speed=360" in note and note != duel.SHIPPED_NOTE
+
+
+def test_the_window_and_the_web_say_the_same_note():
+    import importlib.util
+
+    web = Path(__file__).resolve().parents[1] / "web" / "main.py"
+    spec = importlib.util.spec_from_file_location("p03_web_main_note", web)
+    main = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(main)
+    assert duel.SHIPPED_NOTE == main.SHIPPED_NOTE

@@ -81,6 +81,29 @@ def test_panel_fits_at_the_start(screen):
     assert draw_duel_panel(screen, duel, duel.cfg, NOTE) <= duel_keys_top(duel.cfg)
 
 
+SIX_KEYS = [
+    (["P"], "otra pista"),
+    (["R"], "largar de nuevo"),
+    (["F"], "auto más rápido"),
+    (["Espacio"], "pausa"),
+    (["V", "C"], "rayos y checkpoints"),
+    (["H"], "una tecla de más"),
+]
+
+
+def test_the_panel_draws_the_keys_it_is_given(screen):
+    """La demo web tiene otras teclas: el panel dibuja las que le pasan y no las pisa."""
+    cfg = duel_config(EVOLUTION, PPO, [])
+    duel = finished(["race_seconds=70"], "parque")
+    assert duel_keys_top(cfg, SIX_KEYS) < duel_keys_top(cfg)  # una fila más: empiezan más arriba
+    assert draw_duel_panel(screen, duel, cfg, NOTE, keys=SIX_KEYS) <= duel_keys_top(cfg, SIX_KEYS)
+    # El renderer se las pasa al panel: el cuadro sale distinto que con las de fábrica.
+    DuelRenderer(screen, duel.track, cfg).draw(duel, NOTE)
+    stock = pygame.image.tobytes(screen, "RGB")
+    DuelRenderer(screen, duel.track, cfg, keys=SIX_KEYS).draw(duel, NOTE)
+    assert pygame.image.tobytes(screen, "RGB") != stock
+
+
 def test_tags_do_not_overlap_at_start(screen):
     """Largan uno encima del otro: los cartelitos van uno arriba y otro abajo."""
     cfg = duel_config(EVOLUTION, PPO, [])
