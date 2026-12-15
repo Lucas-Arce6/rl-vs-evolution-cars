@@ -44,6 +44,7 @@ from autos.race import LEADER_MARGIN
 from autos.render import format_lap_time
 from autos.track import Track
 from rl.config import EnvConfig, PPOConfig, split_overrides
+from rl.critic import expected_top
 from rl.render_practice import (
     PAUSED,
     PRACTICING,
@@ -62,7 +63,6 @@ LANGUAGES = ("es", "en")
 STUDY_SECONDS = 0.6  # el cartel de estudiar queda al menos esto en pantalla (si no, ni se ve)
 TURBO_FRAME = 0.1  # en turbo se dibuja un cuadro cada 0,1 s de reloj
 STRIP_SECONDS = 3.0  # la tira del comentarista muestra los últimos 3 s
-TOP_MARGIN = 1.15  # la escala de la tira, un 15% arriba de lo que espera yendo a fondo
 
 
 # --- Sin ventana: una línea por examen ------------------------------------------------------
@@ -435,26 +435,6 @@ class PracticeWindow(BaseCallback):
         self.renderer.draw(cars, self.hud(state), self.show_checkpoints, self.show_sensors)
         if self.realtime:
             pygame.display.flip()
-
-
-def expected_top(cfg: Config, env_cfg: EnvConfig, ppo_cfg: PPOConfig) -> float:
-    """La escala fija de la tira del comentarista: un poco más de lo que esperaría a fondo.
-
-    Cada tic a fondo sobre la línea del medio paga `max_speed × dt / sample_spacing` monedas
-    (con el premio bueno; con el mal puesto, una por tic). Cada decisión dura `action_repeat`
-    tics, y las monedas de las decisiones que vienen valen cada vez menos (`gamma`, que se
-    aplica por decisión, no por tic). Cortando por adentro de las curvas se pasan muestras más
-    rápido que eso: por eso el margen de `TOP_MARGIN`. La escala es fija para que un hueco en
-    la tira sea de verdad.
-    """
-    per_tick = env_cfg.coin_value * (
-        1.0 if env_cfg.reward == "survival" else cfg.max_speed * cfg.dt / cfg.sample_spacing
-    )
-    per_decision = per_tick * env_cfg.action_repeat
-    decisions = cfg.race_seconds / cfg.dt / env_cfg.action_repeat
-    gamma = ppo_cfg.gamma
-    horizon = decisions if gamma >= 1 else (1 - gamma**decisions) / (1 - gamma)
-    return per_decision * horizon * TOP_MARGIN
 
 
 if __name__ == "__main__":
