@@ -46,3 +46,10 @@ def test_champion_is_the_p01_one(p01):
     copy = HERE / "champions" / name
     assert copy.is_file(), f"falta champions/{name}. {FIX}"
     assert copy.read_bytes() == original, f"champions/{name} difiere del P1. {FIX}"
+
+
+def test_the_page_around_the_demo_looks_the_same_in_both_projects(p01):
+    """El estilo y los botones de la página (web/page/) son los del P1; cambia solo el texto."""
+    for name in ("page.css", "page.js"):
+        original = (p01 / "web" / "page" / name).read_bytes()
+        assert (HERE / "web" / "page" / name).read_bytes() == original, f"{name} difiere. {FIX}"

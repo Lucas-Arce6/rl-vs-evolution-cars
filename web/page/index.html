@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evolution races reinforcement learning, by Lucas Arce</title>
+  <meta name="description" content="The same car and the same tiny neural network, trained by evolution and by reinforcement learning (PPO). Watch them race in your browser. By Lucas Arce.">
+  <meta name="author" content="Lucas Arce">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lucas-arce6.github.io/rl-vs-evolution-cars/">
+  <meta property="og:title" content="Evolution races reinforcement learning">
+  <meta property="og:description" content="The same car and the same tiny neural network, trained two ways. Watch them race in your browser. By Lucas Arce.">
+  <meta property="og:image" content="https://lucas-arce6.github.io/rl-vs-evolution-cars/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%235a7a48'/%3E%3Crect x='5' y='2' width='6' height='12' rx='2' fill='%23d9692a'/%3E%3Crect x='6' y='5' width='4' height='2' fill='%231e2a36'/%3E%3C/svg%3E">
+  <link rel="preload" href="Barlow-Medium.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="page.css">
+  <script src="page.js" defer></script>
+</head>
+<body data-play="play/index.html" data-panel-height="612">
+  <!-- La página que rodea la demo. El texto está en inglés (es lo que ven los buscadores y las
+       vistas previas) y data-es tiene la versión en castellano, que pone page.js. -->
+  <header class="top">
+    <div>
+      <h1 data-es="Evolución contra aprendizaje por premios">Evolution races reinforcement learning</h1>
+      <p class="lead" data-es="El mismo auto y la misma red neuronal chiquita, entrenados de dos maneras: por evolución y por premios. Los dos ya saben manejar. Acá corren uno contra el otro.">The same car and the same tiny neural network, trained two ways: by evolution and by reward. Both already know how to drive. Here they race each other.</p>
+    </div>
+    <nav class="links" aria-label="Links">
+      <p class="by">Lucas Arce</p>
+      <a href="https://github.com/Lucas-Arce6/rl-vs-evolution-cars" data-es="El código en GitHub">Code on GitHub</a>
+      <a href="https://www.linkedin.com/in/arce-lucas">LinkedIn</a>
+      <button type="button" class="lang" id="lang" lang="es">En español</button>
+    </nav>
+  </header>
+
+  <main>
+    <div class="stage" id="stage">
+      <iframe id="demo" title="The race, running live" data-es-title="La carrera, en vivo"></iframe>
+      <p class="loading" id="loading" role="status" data-es="Cargando Python en tu navegador. Tarda unos 15 segundos.">Loading Python in your browser. It takes about 15 seconds.</p>
+    </div>
+
+    <div class="under">
+      <ul class="legend">
+        <li><span class="car" style="--paint: #257de0"></span><span data-es="Evolución: el mejor auto de un algoritmo genético, de la generación 15.">Evolution: the best car of a genetic algorithm, from generation 15.</span></li>
+        <li><span class="car" style="--paint: #d9692a"></span><span data-es="PPO: aprendió por premios, cobrando por cada pedacito de pista nueva.">PPO: it learned by reward, earning a coin for each new piece of track.</span></li>
+      </ul>
+      <div class="controls" role="group" aria-label="Controls" data-es-aria="Controles">
+        <button type="button" data-action="f"><kbd>F</kbd><span data-es="Auto más rápido">Faster car</span></button>
+        <button type="button" data-action="p"><kbd>P</kbd><span data-es="Otra pista">Other track</span></button>
+        <button type="button" data-action="r"><kbd>R</kbd><span data-es="Largar de nuevo">Restart</span></button>
+        <button type="button" data-action="s"><kbd data-es="Espacio">Space</kbd><span data-es="Pausar o seguir">Pause or go on</span></button>
+        <button type="button" data-action="v"><kbd>V</kbd><span data-es="Sensores">Sensors</span></button>
+      </div>
+    </div>
+    <canvas class="panel" id="panel" role="img" aria-label="The gap between the two cars, their lap times and what PPO expects to earn, live" data-es-aria="La diferencia entre los dos autos, sus vueltas y lo que PPO espera cobrar, en vivo"></canvas>
+
+    <section class="notes">
+      <h2 data-es="Qué medí">What I measured</h2>
+      <div>
+        <p data-es="La evolución aprende con un décimo del manejo: da su primera vuelta entera con 0,15 horas de manejo, sumando todos sus autos, y PPO con 1,42. Con 20 horas cada uno casi empatan: 5,11 vueltas contra 5,08 en un examen de 45 segundos (medianas de tres corridas de cada método).">Evolution learns with a tenth of the driving: it completes its first lap after 0.15 hours, adding up all its cars, and PPO after 1.42. After 20 hours each, they almost tie: 5.11 laps against 5.08 in a 45-second exam (medians of three runs of each method).</p>
+        <p data-es="Apretá F para darles a los dos un auto más rápido que el que conocen. En el circuito Parque chocan en la misma curva, la misma donde lo que PPO espera cobrar ya bajaba a velocidad normal.">Press F to give both a faster car than the one they know. On the Parque circuit they crash in the same corner, the one where the reward PPO expects already dipped at normal speed.</p>
+      </div>
+      <h2 data-es="Cómo está hecho">How it's made</h2>
+      <div>
+        <p data-es="El piloto de la evolución sale de mi primer proyecto, en NumPy puro. A PPO lo entrené con Stable-Baselines3 y PyTorch. Los dos terminan siendo 74 números, así que esta página los corre solo con NumPy, en WebAssembly. El README cuenta cómo hice que la comparación fuera justa.">The evolved driver comes from my first project, in plain NumPy. I trained PPO with Stable-Baselines3 and PyTorch. Each driver ends up as 74 numbers, so this page runs both with NumPy alone, in WebAssembly. The README explains how I kept the comparison fair.</p>
+        <p data-es="Lo construí con Claude Code como compañero de programación: yo definí la pregunta y el diseño, tomé las decisiones y leí los resultados; Claude Code escribió el código, con tests.">I built it with Claude Code as my pair programmer: I set the question and the design, made the decisions and read the results; Claude Code wrote the code, test first.</p>
+      </div>
+      <h2 data-es="Mis otros proyectos">My other projects</h2>
+      <ul>
+        <li><a href="https://lucas-arce6.github.io/neuroevolution-cars/">Neuroevolution cars</a> <span data-es="200 autos aprenden a manejar, generación tras generación.">200 cars learn to drive, generation after generation.</span></li>
+        <li><a href="https://lucas-arce6.github.io/digit-lens/">digit-lens</a> <span data-es="Dibujá un número y mirá lo que ve la red.">Draw a digit and see what the network sees.</span></li>
+        <li><a href="https://lucas-arce6.github.io/quixote-gpt/">quixote-gpt</a> <span data-es="Un GPT chiquito que aprendió a escribir con el Quijote.">A small GPT that learned to write from Don Quixote.</span></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

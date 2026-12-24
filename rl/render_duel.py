@@ -2,7 +2,7 @@
 
 En la pista, el circuito de día del P1 con los dos rivales: cada uno en su color (azul la
 evolución, naranja PPO), con borde claro y un cartelito con su nombre (el de la evolución arriba
-del auto y el de PPO abajo, así no se tapan cuando van pegados). Con la V, los rayos de los dos.
+del auto y el de PPO abajo, o al revés, así no se tapan cuando van pegados). Con la V, los rayos de los dos.
 Al terminar, una tarjeta en el medio con el resultado.
 
 El panel, de arriba abajo:
@@ -43,10 +43,13 @@ from autos.render_evolution import CHART_DETAIL, END_DOT, END_RING, LEGEND_KEY, 
 from autos.sensors import ray_angles
 from autos.track import Track
 from rl.duel import CommentatorLap, Duel, Rival, Verdict
+from rl.evaluation import Exam
+from rl.lang import sentence, tr
 from rl.theme import CURVE_BAND, METHOD_COLORS, PPO, RAY_COLORS
 
 # --- Medidas ---------------------------------------------------------------------------------
 TAG_OFFSET = 24  # el cartelito va 24 px arriba (evolución) o abajo (PPO) del centro del auto
+TAG_SWAP = 20  # si la evolución va más de 20 px por debajo de PPO, los cartelitos cambian de lado
 TAG_SIZE = 14  # letra del cartelito
 TAG_PAD = (7, 3)  # margen interno del cartelito (horizontal, vertical)
 TAG_STRIPE = 3  # la rayita del color del auto, a la izquierda del nombre
@@ -91,38 +94,46 @@ def format_split(seconds: float) -> str:
 
 
 def spoken(rival: Rival) -> str:
-    return SPOKEN.get(rival.key, (rival.name, "lo"))[0]
+    return tr(SPOKEN.get(rival.key, (rival.name, "lo"))[0])
 
 
 def verdict_lines(verdict: Verdict, rivals: tuple[Rival, Rival]) -> tuple[str, str]:
     """El resultado en dos renglones: quién ganó y por cuánto (o qué le pasó al otro)."""
     if verdict.winner is None:
-        return "Empate", "Los dos llegaron al mismo punto"
-    winner, loser = verdict.winner, 1 - verdict.winner
-    title = f"Ganó {spoken(rivals[winner])}"
-    won, lost = verdict.exams[winner], verdict.exams[loser]
+        return tr("Empate"), tr("Los dos llegaron al mismo punto")
+    winner, loser = rivals[verdict.winner], rivals[1 - verdict.winner]
+    won, lost = verdict.exams[verdict.winner], verdict.exams[1 - verdict.winner]
+    return sentence(tr("Ganó {who}", who=spoken(winner))), sentence(
+        _verdict_detail(winner, loser, won, lost, verdict.interval)
+    )
+
+
+def _verdict_detail(winner: Rival, loser: Rival, won: Exam, lost: Exam, interval) -> str:
     if won.ending != "time" and lost.ending != "time":  # quedaron afuera los dos
-        both = (
-            "Los dos chocaron"
-            if won.ending == lost.ending == "crash"
-            else "Los dos quedaron afuera"
-        )
-        why = "llegó más lejos" if won.laps > lost.laps else "hizo la mejor vuelta"
-        return title, f"{both} y {spoken(rivals[winner])} {why}"
-    name, pronoun = SPOKEN.get(rivals[loser].key, (rivals[loser].name, "lo"))
+        crashed = won.ending == lost.ending == "crash"
+        both = tr("Los dos chocaron") if crashed else tr("Los dos quedaron afuera")
+        if won.laps > lost.laps:
+            return tr("{both} y {who} llegó más lejos", both=both, who=spoken(winner))
+        return tr("{both} y {who} hizo la mejor vuelta", both=both, who=spoken(winner))
     if lost.ending == "crash":
-        return title, f"{name[0].upper()}{name[1:]} chocó a los {lost.seconds:.1f} s"
+        return tr("{who} chocó a los {t:.1f} s", who=spoken(loser), t=lost.seconds)
     if lost.ending == "stall":
-        return title, f"A {name} {pronoun} sacó el comisario a los {lost.seconds:.1f} s"
-    detail = f"{won.laps:.2f} contra {lost.laps:.2f} vueltas"
+        phrase = f"A {{who}} {pronoun(loser)} sacó el comisario a los {{t:.1f}} s"
+        return tr(phrase, who=spoken(loser), t=lost.seconds)
+    score = tr("{a:.2f} contra {b:.2f} vueltas", a=won.laps, b=lost.laps)
     if won.ending == "crash":  # llegó más lejos y después chocó: que no suene a que terminó
-        return title, f"{detail}, aunque chocó a los {won.seconds:.1f} s"
+        return tr("{score}, aunque chocó a los {t:.1f} s", score=score, t=won.seconds)
     if won.ending == "stall":
-        pronoun = SPOKEN.get(rivals[winner].key, (rivals[winner].name, "lo"))[1]
-        return title, f"{detail}, aunque {pronoun} sacó el comisario a los {won.seconds:.1f} s"
-    if verdict.interval is not None:
-        detail += f", {verdict.interval:.2f} s adelante"
-    return title, detail
+        phrase = f"{{score}}, aunque {pronoun(winner)} sacó el comisario a los {{t:.1f}} s"
+        return tr(phrase, score=score, t=won.seconds)
+    if interval is not None:
+        return tr("{score}, {t:.2f} s adelante", score=score, t=interval)
+    return score
+
+
+def pronoun(rival: Rival) -> str:
+    """ "la sacó" (la evolución) o "lo sacó" (PPO). En inglés no cambia nada."""
+    return SPOKEN.get(rival.key, (rival.name, "lo"))[1]
 
 
 def track_words(rivals: tuple[Rival, Rival], track_name: str) -> str:
@@ -130,10 +141,10 @@ def track_words(rivals: tuple[Rival, Rival], track_name: str) -> str:
     en pistas distintas, para quién es nueva."""
     new = [rival for rival in rivals if rival.cfg.track_name != track_name]
     if not new:
-        return "donde aprendieron"
+        return tr("donde aprendieron")
     if len(new) == len(rivals):
-        return "pista nueva"
-    return f"pista nueva para {spoken(new[0])}"
+        return tr("pista nueva")
+    return tr("pista nueva para {who}", who=spoken(new[0]))
 
 
 # --- La pista --------------------------------------------------------------------------------
@@ -202,15 +213,20 @@ class DuelRenderer:
         return [rect for rect, _ in self._placed_tags(duel)]
 
     def _placed_tags(self, duel: Duel) -> list[tuple[pygame.Rect, pygame.Surface]]:
-        """El de la evolución arriba de su auto y el de PPO abajo, adentro del área de pista."""
+        """El de la evolución arriba de su auto y el de PPO abajo, adentro del área de pista.
+
+        Si en la pantalla la evolución va por debajo de PPO, al revés: si no, los dos cartelitos
+        caen entre los dos autos y se tapan.
+        """
         cars = duel.race.cars
         area = pygame.Rect(
             0, 0, self.cfg.window_width - self.cfg.panel_width, self.cfg.window_height
         )
+        swapped = cars.y[0] - cars.y[1] > TAG_SWAP
         placed = []
         for i, rival in enumerate(duel.rivals):
             image = self._tag(rival)
-            dy = -TAG_OFFSET if i == 0 else TAG_OFFSET
+            dy = -TAG_OFFSET if (i == 0) != swapped else TAG_OFFSET
             rect = image.get_rect(center=(round(cars.x[i]), round(cars.y[i] + dy)))
             placed.append((rect.clamp(area), image))
         return placed
@@ -253,7 +269,7 @@ class DuelRenderer:
         """La tarjeta del final, en el medio de la pista: quién ganó y por cuánto."""
         verdict = duel.verdict()
         title, detail = verdict_lines(verdict, duel.rivals)
-        hint = "R para largar de nuevo, P para otra pista"
+        hint = tr("R para largar de nuevo, P para otra pista")
         lines = [(title, 28, theme.INK), (detail, 16, theme.INK_SOFT), (hint, 14, theme.INK_SOFT)]
         images = [theme.font(size).render(text, True, ink) for text, size, ink in lines]
         height = 2 * CARD_PAD + sum(im.get_height() for im in images) + 6 + 10
@@ -295,19 +311,19 @@ def draw_duel_panel(
     width = cfg.panel_width - 2 * PAD
 
     y = PAD
-    y = draw_text(surface, "Cara a cara", 28, theme.INK, x, y)
+    y = draw_text(surface, tr("Cara a cara"), 28, theme.INK, x, y)
     where = track_words(duel.rivals, duel.track_name)
-    y = draw_text(
-        surface, f"Circuito {duel.track_name.capitalize()}, {where}", 16, theme.INK_SOFT, x, y + 2
-    )
+    circuit = tr("Circuito {track}, {where}", track=duel.track_name.capitalize(), where=where)
+    y = draw_text(surface, circuit, 16, theme.INK_SOFT, x, y + 2)
     y = draw_text(surface, note, 14, theme.INK_SOFT, x, y + 2)
 
     # Las posiciones y el reloj.
     y = _rule(surface, x, y + 12, width)
-    draw_text(surface, "Posiciones", 16, theme.INK_SOFT, x, y)
-    clock = f"{format_lap_time(duel.race.time)} de {format_lap_time(cfg.race_seconds)}"
+    draw_text(surface, tr("Posiciones"), 16, theme.INK_SOFT, x, y)
+    now, total = format_lap_time(duel.race.time), format_lap_time(cfg.race_seconds)
+    clock = tr("{t} de {total}", t=now, total=total)
     if duel.paused:
-        clock = f"En pausa, {clock}"
+        clock = tr("En pausa, {clock}", clock=clock)
     y = _right_text(surface, clock, 16, theme.INK_SOFT, x + width, y) + 8
     y = _tower(surface, duel, x, y, width)
 
@@ -345,9 +361,9 @@ def _out_word(duel: Duel, i: int) -> str | None:
     """Si el auto i ya no corre, qué le pasó y cuándo (None si sigue o terminó entero)."""
     race = duel.race
     if race.crashed[i]:
-        return f"chocó a los {duel.ended_at[i]:.1f} s"
+        return tr("chocó a los {t:.1f} s", t=duel.ended_at[i])
     if race.stalled[i]:
-        return f"comisario a los {duel.ended_at[i]:.1f} s"
+        return tr("comisario a los {t:.1f} s", t=duel.ended_at[i])
     return None
 
 
@@ -368,13 +384,14 @@ def _tower(surface, duel: Duel, x: float, y: float, width: float) -> float:
 
         laps = f"{exams[i].laps:.2f}"
         if place == 1:
-            big, ink, caption = laps, theme.INK, "vueltas"
+            big, ink, caption = laps, theme.INK, tr("vueltas")
         elif standing.even:
-            big, ink, caption = "parejos", theme.INK_SOFT, f"{laps} vueltas"
+            big, ink, caption = tr("parejos"), theme.INK_SOFT, tr("{n} vueltas", n=laps)
         elif standing.interval is None:
-            big, ink, caption = "afuera", theme.INK_SOFT, f"{laps} vueltas"
+            big, ink, caption = tr("afuera"), theme.INK_SOFT, tr("{n} vueltas", n=laps)
         else:
-            big, ink, caption = f"+{standing.interval:.2f} s", theme.INK, f"{laps} vueltas"
+            big, ink = f"+{standing.interval:.2f} s", theme.INK
+            caption = tr("{n} vueltas", n=laps)
         value_end = _right_text(surface, big, 22, ink, x + width, top)
         _right_text(surface, caption, 14, theme.INK_SOFT, x + width, value_end)
         y = top + TOWER_ROW
@@ -384,10 +401,10 @@ def _tower(surface, duel: Duel, x: float, y: float, width: float) -> float:
 def _lap_table(surface, duel: Duel, x: float, y: float, width: float) -> float:
     """Vuelta por vuelta: una fila por vuelta terminada y una columna por auto; abajo, la mejor
     de cada uno. Con muchas vueltas se ven las últimas."""
-    y = draw_text(surface, "Vuelta por vuelta", 16, theme.INK_SOFT, x, y) + 4
+    y = draw_text(surface, tr("Vuelta por vuelta"), 16, theme.INK_SOFT, x, y) + 4
     rights = (x + width * LAP_COLUMN, x + width)
     small = theme.font(14)
-    draw_text(surface, "Vuelta", 14, theme.INK_SOFT, x, y)
+    draw_text(surface, tr("Vuelta"), 14, theme.INK_SOFT, x, y)
     for rival, right in zip(duel.rivals, rights, strict=True):  # los nombres de las columnas
         name = small.render(rival.name, True, theme.INK_SOFT, theme.PANEL)
         surface.blit(name, (round(right - name.get_width()), round(y)))
@@ -403,7 +420,7 @@ def _lap_table(surface, duel: Duel, x: float, y: float, width: float) -> float:
         y += LAP_ROW
 
     best = [(min(t), True) if t else (None, False) for t in times]
-    draw_text(surface, "Mejor", 16, theme.INK_SOFT, x, y)
+    draw_text(surface, tr("Mejor"), 16, theme.INK_SOFT, x, y)
     _time_row(surface, duel, best, rights, y)
     return y + LAP_ROW
 
@@ -430,17 +447,18 @@ def _time_row(surface, duel: Duel, cells: list, rights: tuple, y: float) -> None
 
 def _commentator(surface, duel: Duel, x: float, y: float, width: float, chart) -> float:
     """Lo que espera cobrar el piloto de PPO ahora (grande) y la vuelta del comentarista."""
-    y = draw_text(surface, f"El comentarista de {duel.rivals[1].name}", 16, theme.INK_SOFT, x, y)
+    whose = tr("El comentarista de {who}", who=duel.rivals[1].name)
+    y = draw_text(surface, whose, 16, theme.INK_SOFT, x, y)
     big = theme.font(44).render(f"{duel.expected:.0f}", True, theme.INK, theme.PANEL)
     surface.blit(big, (x, y))
     baseline = y + theme.font(44).get_ascent()
-    unit = theme.font(16).render("monedas", True, theme.INK_SOFT, theme.PANEL)
+    unit = theme.font(16).render(tr("monedas"), True, theme.INK_SOFT, theme.PANEL)
     surface.blit(unit, (x + big.get_width() + 6, baseline - theme.font(16).get_ascent()))
     # A la derecha, qué quiere decir el número.
     # Si el piloto ya no corre, el número es lo último que dijo (si chocó, lo de justo antes).
-    words = ("espera cobrar", "desde donde está")
+    words = (tr("espera cobrar"), tr("desde donde está"))
     if not duel.race.cars.alive[1] and not (duel.done and duel.verdict().exams[1].ending == "time"):
-        words = ("lo último que dijo", "antes de salir")
+        words = (tr("lo último que dijo"), tr("antes de salir"))
     words_top = baseline - 2 * theme.font(14).get_height()
     below = _right_text(surface, words[0], 14, theme.INK_SOFT, x + width, words_top)
     _right_text(surface, words[1], 14, theme.INK_SOFT, x + width, below)
@@ -515,14 +533,14 @@ class CommentatorChart:
 
         # Leyenda: la vuelta de ahora, la anterior y las franjas de las curvas.
         x, middle = 0, self.text_height / 2
-        for color, word in ((PPO, "esta vuelta"), (theme.AVERAGE, "la anterior")):
+        for color, word in ((PPO, tr("esta vuelta")), (theme.AVERAGE, tr("la anterior"))):
             thick_line(image, color, (x, middle), (x + LEGEND_KEY, middle), LINE_WIDTH)
             x += LEGEND_KEY + 6
             label = small.render(word, True, theme.INK_SOFT, theme.PANEL)
             image.blit(label, (x, 0))
             x += label.get_width() + 14
         pygame.draw.rect(image, CURVE_BAND, (x, middle - 5, 12, 10), border_radius=2)
-        image.blit(small.render("curvas", True, theme.INK_SOFT, theme.PANEL), (x + 18, 0))
+        image.blit(small.render(tr("curvas"), True, theme.INK_SOFT, theme.PANEL), (x + 18, 0))
 
         # Las franjas: dónde hay pianito, de cualquier lado.
         left, right = kerb_sides(track)
@@ -556,10 +574,10 @@ class CommentatorChart:
 
         # Abajo: la vuelta va de la largada a la largada.
         bottom = self.height - self.text_height
-        start = small.render("largada", True, theme.INK_SOFT, theme.PANEL)
+        start = small.render(tr("largada"), True, theme.INK_SOFT, theme.PANEL)
         image.blit(start, (self.plot_left, bottom))
         image.blit(start, start.get_rect(topright=(self.plot_right, bottom)))
-        mid = small.render("una vuelta", True, theme.INK_SOFT, theme.PANEL)
+        mid = small.render(tr("una vuelta"), True, theme.INK_SOFT, theme.PANEL)
         image.blit(mid, mid.get_rect(midtop=((self.plot_left + self.plot_right) / 2, bottom)))
         return image
 
