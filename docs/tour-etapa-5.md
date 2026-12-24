@@ -18,7 +18,7 @@ Lo que salió:
 | Lo que espera cobrar, ya lanzado | ~69; baja a 65 a los 3/4 de vuelta | cae a 48 a 0,63 (pasa) y a 26 antes de chocar |
 | Demo web (Chromium, i7-8700) | paso 1 ms, dibujo 3 a 9 ms: tiempo real | |
 
-Correrlo: en VS Code, "Premios: demo web (localhost:8000)" y abrir http://localhost:8000. Teclas:
+Correrlo: en VS Code, "Premios: demo web (localhost:8000)" y abrir http://127.0.0.1:8000. Teclas:
 P otra pista, R largar de nuevo, **F auto más rápido**, Espacio pausa, V y C rayos y checkpoints.
 El gráfico: `python proyectos/p03_refuerzo/duel.py --chart runs/p03/comentarista.png`.
 

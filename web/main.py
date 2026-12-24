@@ -12,6 +12,8 @@ Es la ventana de duel.py con lo que el navegador no tiene y una tecla más:
 - **F = auto más rápido** (`FASTER`): el mismo mundo para los dos, pero con `max_speed=360` en
   vez de 320. Chocan en la curva donde el comentarista ya se preocupaba.
 - **Sin Esc** (la pestaña no se cierra) y sin archivos (no graba nada).
+- **El teléfono con la página** (`Page`): la página que rodea la demo (web/page/) elige el idioma
+  y tiene botones para quien mira desde el celular, que no tiene teclas.
 
 El bucle es `async` porque el navegador necesita que le devuelvan el control en cada cuadro: el
 `await asyncio.sleep(0)` es "dibujá esto y avisame cuando toque el próximo cuadro". El reloj de la
@@ -19,8 +21,8 @@ carrera va separado del de la pantalla (SimClock, el mismo de la demo del P1): s
 el doble, se simulan dos pasos y se dibuja una vez.
 
 Armarla y probarla (desde neural_networks, con .venv):
-    python proyectos/p03_refuerzo/web/build.py           # arma build/web (lo que se sube)
-    python proyectos/p03_refuerzo/web/build.py --serve   # y la sirve en http://localhost:8000
+    python proyectos/p03_refuerzo/web/build.py           # arma build/site (lo que se sube)
+    python proyectos/p03_refuerzo/web/build.py --serve   # y la sirve en http://127.0.0.1:8000
 En la compu, sin navegador (para comparar):
     python proyectos/p03_refuerzo/web/main.py
 """
@@ -42,6 +44,7 @@ CHAMPIONS = ROOT / "champions"
 
 from autos.storage import load_champion
 from rl.duel import Duel, Rival, duel_config, rival_from_champion, rival_from_pilot
+from rl.lang import tr, use
 from rl.render_duel import DuelRenderer
 from rl.storage import load_pilot
 
@@ -55,6 +58,17 @@ WEB_KEYS = [
     (["Espacio"], "pausa"),
     (["V", "C"], "rayos y checkpoints"),
 ]
+# Las mismas letras que manda la página (web/page/page.js): "s" es la pausa, la barra espaciadora.
+KEY_ACTIONS = {
+    pygame.K_p: "p",
+    pygame.K_r: "r",
+    pygame.K_f: "f",
+    pygame.K_SPACE: "s",
+    pygame.K_c: "c",
+    pygame.K_v: "v",
+}
+# Y las que manda el botón del idioma: van en mayúscula para no pisar a las de arriba.
+LANGUAGE_ACTIONS = {"E": "en", "S": "es"}
 MAX_STEPS = 3  # como mucho, pasos de carrera por cuadro dibujado (ver SimClock)
 REPORT_EVERY = 5.0  # cada cuántos segundos escribe en la consola cómo viene la velocidad
 # En el navegador, sleep(0) espera al próximo cuadro de la pantalla. En la compu no espera nada:
@@ -92,9 +106,10 @@ class DuelDemo:
     def note(self) -> str:
         """El renglón del panel debajo del título: de dónde salen, o con qué auto corren."""
         if not self.faster:
-            return SHIPPED_NOTE
+            return tr(SHIPPED_NOTE)
         learned = self.rivals[0].cfg.max_speed
-        return f"Auto más rápido: {self.duel.cfg.max_speed:g} px/s en vez de {learned:g}"
+        phrase = "Auto más rápido: {v:g} px/s en vez de {old:g}"
+        return tr(phrase, v=self.duel.cfg.max_speed, old=learned)
 
     def step(self) -> None:
         """Un paso de reloj: la tanda avanza o, si terminó, corre la cuenta del resultado."""
@@ -126,6 +141,12 @@ class DuelDemo:
         self.duel = Duel(self.rivals, self._config(), self.duel.track_name)
         self.duel.paused = paused
         self.held = 0
+
+    def speak(self, language: str) -> None:
+        """El botón del idioma: los rivales llevan su nombre puesto, así que se cargan de nuevo.
+        La tanda sigue por donde iba: solo cambian los textos."""
+        use(language)
+        self.rivals = self.duel.rivals = load_shipped_rivals(CHAMPIONS)
 
     def toggle_pause(self) -> None:
         self.duel.paused = not self.duel.paused
@@ -201,7 +222,42 @@ def say(text: str) -> None:
         platform.window.console.log(text)
 
 
+class Page:
+    """El teléfono entre la demo y la página que la rodea (web/page/). En la compu no hay página.
+
+    La página deja las teclas de sus botones en `window.demoActions` ("t", "v"...) y la demo las
+    lee en cada cuadro; la demo avisa con `window.demoReady` que ya dibujó el primero, y la página
+    saca el cartel de carga. El idioma viene en la dirección (`?lang=en`) y, si se cambia con la demo
+    andando, como una tecla más (LANGUAGE_ACTIONS): la carrera sigue por donde iba.
+    """
+
+    def __init__(self):
+        self.window = None
+        if sys.platform == "emscripten":  # adentro de pygbag
+            import platform
+
+            self.window = platform.window
+            self.window.demoActions = ""
+
+    def language(self) -> str:
+        """Inglés, salvo que la página pida castellano: el link se manda a gente de afuera."""
+        return "es" if self.window and "lang=es" in str(self.window.location.search) else "en"
+
+    def actions(self) -> str:
+        """Las teclas que se apretaron en los botones de la página desde el cuadro anterior."""
+        pressed = str(self.window.demoActions) if self.window else ""
+        if pressed:
+            self.window.demoActions = ""
+        return pressed
+
+    def ready(self) -> None:
+        if self.window:
+            self.window.demoReady = True
+
+
 async def main() -> None:
+    page = Page()
+    use(page.language())  # antes de cargar los rivales: llevan su nombre puesto
     demo = DuelDemo(load_shipped_rivals(CHAMPIONS))
     cfg = demo.duel.cfg
     pygame.init()
@@ -214,24 +270,28 @@ async def main() -> None:
 
     last = time.perf_counter()
     while True:
-        changed = False  # si se tocó una tecla, hay que dibujar aunque no toque ningún paso
+        actions = page.actions()
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return
             if event.type == pygame.KEYDOWN:
-                changed = True
-                if event.key == pygame.K_p:
-                    demo.next_track()
-                elif event.key == pygame.K_r:
-                    demo.restart()
-                elif event.key == pygame.K_f:
-                    demo.toggle_faster()
-                elif event.key == pygame.K_SPACE:
-                    demo.toggle_pause()
-                elif event.key == pygame.K_c:
-                    show_checkpoints = not show_checkpoints
-                elif event.key == pygame.K_v:
-                    show_sensors = not show_sensors
+                actions += KEY_ACTIONS.get(event.key, "")
+        for action in actions:  # da igual si vino de una tecla o de un botón de la página
+            if action == "p":
+                demo.next_track()
+            elif action == "r":
+                demo.restart()
+            elif action == "f":
+                demo.toggle_faster()
+            elif action == "s":
+                demo.toggle_pause()
+            elif action == "c":
+                show_checkpoints = not show_checkpoints
+            elif action == "v":
+                show_sensors = not show_sensors
+            elif action in LANGUAGE_ACTIONS:
+                demo.speak(LANGUAGE_ACTIONS[action])
+                renderers.clear()  # los anteriores ya dibujaron sus leyendas en el otro idioma
 
         now = time.perf_counter()
         steps = clock.steps(now - last)
@@ -242,12 +302,13 @@ async def main() -> None:
         b = time.perf_counter()
         # Se dibuja cada cuadro que trajo pasos (con una pantalla de 144 Hz, algunos no traen
         # ninguno) o en el que se tocó una tecla.
-        if changed or steps:
+        if actions or steps:
             duel = demo.duel
             if duel.track_name not in renderers:
                 renderers[duel.track_name] = DuelRenderer(screen, duel.track, cfg, WEB_KEYS)
             renderers[duel.track_name].draw(duel, demo.note, show_checkpoints, show_sensors)
             pygame.display.flip()
+            page.ready()
         c = time.perf_counter()
         meter.add(steps, b - a, c - b)
         await asyncio.sleep(PAUSE)  # le devuelve el control al navegador hasta el próximo cuadro

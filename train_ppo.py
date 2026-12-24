@@ -45,6 +45,7 @@ from autos.render import format_lap_time
 from autos.track import Track
 from rl.config import EnvConfig, PPOConfig, split_overrides
 from rl.critic import expected_top
+from rl.lang import count, use
 from rl.render_practice import (
     PAUSED,
     PRACTICING,
@@ -52,7 +53,6 @@ from rl.render_practice import (
     TURBO,
     PracticeHud,
     PracticeRenderer,
-    format_count,
 )
 from rl.report import save_practice_chart, save_rounds_csv
 from rl.training import Coach, Round, cars_env, doubt, train
@@ -119,8 +119,8 @@ def train_headless(
     """Entrena `total_steps` pasos sin ventana y guarda el piloto, el modelo, la tabla y el gráfico."""
     where = "el procesador" if ppo_cfg.device == "cpu" else ppo_cfg.device
     print(
-        f"Entrenando {format_count(ppo_cfg.total_steps)} pasos con {ppo_cfg.n_envs} autos sin "
-        f"ventana, en {where}. Una línea cada {format_count(ppo_cfg.exam_every)} pasos "
+        f"Entrenando {count(ppo_cfg.total_steps)} pasos con {ppo_cfg.n_envs} autos sin "
+        f"ventana, en {where}. Una línea cada {count(ppo_cfg.exam_every)} pasos "
         "(examen sin duda: 45 s en la tanda del P1)."
     )
     print(HEADER)
@@ -166,7 +166,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         help="dónde guardar al piloto (y, al lado, el .zip de SB3)",
     )
     parser.add_argument(
-        "--lang", choices=LANGUAGES, default="es", help="idioma del gráfico (es o en)"
+        "--lang", choices=LANGUAGES, default="es", help="idioma de la ventana y del gráfico"
     )
     parser.add_argument(
         "--skip",
@@ -202,6 +202,7 @@ def main(argv: list[str] | None = None) -> None:
         train_headless(cfg, env_cfg, ppo_cfg, args.out, args.save, args.lang)
         return
 
+    use(args.lang)  # el de la ventana; en la terminal se habla siempre en castellano
     pygame.init()
     try:
         if args.screenshot:

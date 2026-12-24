@@ -27,6 +27,7 @@ from autos.track import Track
 from autos.tracks import TRACKS
 from rl.critic import Critic, expected_top
 from rl.evaluation import Exam, better, exam_of
+from rl.lang import tr
 from rl.storage import Pilot
 
 # Las perillas que no cambian cómo maneja un auto: la ventana, cómo se criaron los cerebros
@@ -57,7 +58,7 @@ class Rival:
     """Uno de los dos autos del cara a cara.
 
     key: "evolucion" o "ppo" (elige su color, ver rl/theme.py).
-    name: cómo se llama en pantalla.
+    name: cómo se llama en pantalla (en el idioma elegido al cargarlo, ver rl/lang.py).
     detail: de dónde sale ("generación 15", "ronda 293").
     brains: su cerebro (Brains con N = 1).
     cfg: las perillas con las que aprendió.
@@ -78,8 +79,8 @@ def rival_from_champion(champion: Champion) -> Rival:
     """El campeón de la evolución (un `.npz` del P1) como rival."""
     return Rival(
         key="evolucion",
-        name="Evolución",
-        detail=f"generación {champion.generation}",
+        name=tr("Evolución"),
+        detail=tr("generación {n}", n=champion.generation),
         brains=champion.brains,
         cfg=champion.cfg,
     )
@@ -90,7 +91,7 @@ def rival_from_pilot(pilot: Pilot) -> Rival:
     return Rival(
         key="ppo",
         name="PPO",
-        detail=f"ronda {pilot.round}",
+        detail=tr("ronda {n}", n=pilot.round),
         brains=pilot.brains,
         cfg=pilot.cfg,
         critic=pilot.critic,

@@ -6,6 +6,8 @@ Que este archivo exista hace que pytest agregue esta carpeta al path: así los t
 
 import pytest
 
+from rl import lang
+
 
 @pytest.fixture(autouse=True)
 def run_in_a_scratch_folder(tmp_path, monkeypatch):
@@ -15,3 +17,10 @@ def run_in_a_scratch_folder(tmp_path, monkeypatch):
     `checkpoints/p03/`): así un test nunca pisa resultados de verdad.
     """
     monkeypatch.chdir(tmp_path)
+
+
+@pytest.fixture(autouse=True)
+def back_to_spanish():
+    """El idioma de la ventana es uno para todo el programa: cada test lo deja como estaba."""
+    yield
+    lang.use("es")

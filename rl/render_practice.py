@@ -28,6 +28,7 @@ from autos.render_evolution import CHART_DETAIL, END_DOT, END_RING, LEGEND_KEY, 
 from autos.render_race import RaceRenderer
 from autos.track import Track
 from rl.evaluation import Exam
+from rl.lang import count, tr
 from rl.render_reward import draw_rate_strip
 
 PRACTICING, STUDYING, PAUSED, TURBO = "practicing", "studying", "paused", "turbo"
@@ -78,11 +79,6 @@ class PracticeHud:
     expected_top: float = 1.0  # la escala fija de la tira (ver train_ppo.expected_top)
 
 
-def format_count(n: int) -> str:
-    """12345 -> "12.345", con el punto de los miles."""
-    return f"{n:,}".replace(",", ".")
-
-
 class PracticeRenderer(RaceRenderer):
     """Dibuja un cuadro: la pista con los autos practicando y el panel de PPO."""
 
@@ -108,8 +104,13 @@ class PracticeRenderer(RaceRenderer):
         self.surface.blit(self.veil, (0, 0))
         center = width / 2, self.cfg.window_height / 2
         for text, size, ink, dy in (
-            ("Practicando sin dibujar", 28, theme.INK, -18),
-            (f"Ronda {hud.round_number} de {hud.total_rounds}", 16, theme.INK_SOFT, 18),
+            (tr("Practicando sin dibujar"), 28, theme.INK, -18),
+            (
+                tr("Ronda {n} de {total}", n=hud.round_number, total=hud.total_rounds),
+                16,
+                theme.INK_SOFT,
+                18,
+            ),
         ):
             image = theme.font(size).render(text, True, ink)
             self.surface.blit(image, image.get_rect(center=(center[0], center[1] + dy)))
@@ -159,8 +160,8 @@ class PracticeChart:
 
         # Leyenda: la del examen con su punto, la de la práctica con su raya.
         x, middle = 0, self.text_height / 2
-        for color, word, dot in ((theme.LEADER, "examen sin duda", True),
-                                 (theme.AVERAGE, "practicando", False)):  # fmt: skip
+        for color, word, dot in ((theme.LEADER, tr("examen sin duda"), True),
+                                 (theme.AVERAGE, tr("practicando"), False)):  # fmt: skip
             thick_line(image, color, (x, middle), (x + LEGEND_KEY, middle), LINE_WIDTH)
             if dot:
                 pygame.draw.circle(image, color, (x + LEGEND_KEY / 2, middle), EXAM_DOT)
@@ -183,10 +184,10 @@ class PracticeChart:
         # Abajo: de 0 a las horas de manejo de ahora.
         bottom = self.height - self.text_height
         mid = (self.plot_left + self.plot_right) / 2
-        word = small.render("horas de manejo", True, theme.INK_SOFT, theme.PANEL)
+        word = small.render(tr("horas de manejo"), True, theme.INK_SOFT, theme.PANEL)
         image.blit(word, word.get_rect(midtop=(mid, bottom)))
         if len(practice) + len(exams) == 0:
-            note = small.render("Aparece al terminar la primera ronda", True, theme.INK_SOFT)
+            note = small.render(tr("Aparece al terminar la primera ronda"), True, theme.INK_SOFT)
             image.blit(note, note.get_rect(center=(mid, (self.plot_top + self.plot_bottom) / 2)))
             return image
         hours = rounds[-1].driving_seconds / 3600
@@ -249,7 +250,7 @@ def draw_practice_panel(
 
     # El cartel: qué está haciendo PPO ahora.
     y = PAD
-    y = draw_text(surface, TITLES[hud.state], 28, theme.INK, x, y)
+    y = draw_text(surface, tr(TITLES[hud.state]), 28, theme.INK, x, y)
     y = draw_text(surface, subtitle(hud), 16, theme.INK_SOFT, x, y + 2)
     y += 8
     _round_meter(surface, x, y, inner_width, hud)
@@ -258,40 +259,37 @@ def draw_practice_panel(
     # Cuánto practicó, el mejor examen y la duda.
     pygame.draw.line(surface, theme.RULE, (x, y), (x + inner_width, y))
     y += 12
-    draw_text(surface, "Práctica", 16, theme.INK_SOFT, x, y)
-    label_end = draw_text(surface, "Mejor examen", 16, theme.INK_SOFT, x + half, y)
+    draw_text(surface, tr("Práctica"), 16, theme.INK_SOFT, x, y)
+    label_end = draw_text(surface, tr("Mejor examen"), 16, theme.INK_SOFT, x + half, y)
     hours = f"{hud.driving_seconds / 3600:.1f} h"
     bottom = draw_text(surface, hours, 26, theme.INK, x, label_end)
     exam = hud.best_exam
-    best = "todavía no" if exam is None else f"{exam.laps:.1f} vueltas"
+    best = tr("todavía no") if exam is None else tr("{n} vueltas", n=f"{exam.laps:.1f}")
     bottom = max(
         bottom,
         draw_text(surface, best, 26, theme.INK if exam else theme.INK_SOFT, x + half, label_end),
     )
-    draw_text(surface, f"{format_count(hud.attempts)} intentos", 14, theme.INK_SOFT, x, bottom)
+    attempts = tr("{n} intentos", n=count(hud.attempts))
+    draw_text(surface, attempts, 14, theme.INK_SOFT, x, bottom)
     if exam is not None and math.isfinite(exam.best_lap):
-        lap = f"mejor vuelta {format_lap_time(exam.best_lap)}"
+        lap = tr("mejor vuelta {t}", t=format_lap_time(exam.best_lap))
         draw_text(surface, lap, 14, theme.INK_SOFT, x + half, bottom)
-    y = draw_text(
-        surface,
-        f"Duda: volante {hud.doubt[0]:.2f}, pedal {hud.doubt[1]:.2f}",
-        14,
-        theme.INK_SOFT,
-        x,
-        bottom + 18,
-    )
+    steer, pedal = hud.doubt
+    doubt = tr("Duda: volante {steer:.2f}, pedal {pedal:.2f}", steer=steer, pedal=pedal)
+    y = draw_text(surface, doubt, 14, theme.INK_SOFT, x, bottom + 18)
 
     # El gráfico.
     y += 12
     pygame.draw.line(surface, theme.RULE, (x, y), (x + inner_width, y))
     y += 12
-    y = draw_text(surface, "Vueltas por intento de 45 s", 16, theme.INK_SOFT, x, y)
+    y = draw_text(surface, tr("Vueltas por intento de 45 s"), 16, theme.INK_SOFT, x, y)
     y = chart.draw(surface, x, y + 8, hud.rounds) + 12
 
     # El comentarista del que va primero.
     pygame.draw.line(surface, theme.RULE, (x, y), (x + inner_width, y))
     y += 12
-    y = draw_text(surface, "El comentarista, sobre el que va primero", 16, theme.INK_SOFT, x, y)
+    who = tr("El comentarista, sobre el que va primero")
+    y = draw_text(surface, who, 16, theme.INK_SOFT, x, y)
     y = _commentator(surface, x, y + 2, inner_width, hud)
 
     draw_keys(surface, KEYS, x, cfg.window_height - PAD)
@@ -311,25 +309,22 @@ def _round_meter(surface, x: float, y: float, width: float, hud: PracticeHud) ->
 def _commentator(surface, x: float, y: float, width: float, hud: PracticeHud) -> float:
     """Lo que espera cobrar (grande), lo que lleva cobrado y la tira de los últimos 3 s."""
     half = width // 2
-    draw_text(surface, "Espera cobrar", 14, theme.INK_SOFT, x, y)
-    label_end = draw_text(surface, "Lleva en el intento", 14, theme.INK_SOFT, x + half, y)
+    draw_text(surface, tr("Espera cobrar"), 14, theme.INK_SOFT, x, y)
+    label_end = draw_text(surface, tr("Lleva en el intento"), 14, theme.INK_SOFT, x + half, y)
     big = theme.font(44).render(f"{hud.expected:.0f}", True, theme.INK, theme.PANEL)
     surface.blit(big, (x, label_end))
     baseline = label_end + theme.font(44).get_ascent()
-    unit = theme.font(16).render("monedas", True, theme.INK_SOFT, theme.PANEL)
+    unit = theme.font(16).render(tr("monedas"), True, theme.INK_SOFT, theme.PANEL)
     surface.blit(unit, (x + big.get_width() + 6, baseline - theme.font(16).get_ascent()))
-    coins = theme.font(26).render(
-        format_count(round(hud.leader_coins)), True, theme.INK, theme.PANEL
-    )
+    coins = theme.font(26).render(count(round(hud.leader_coins)), True, theme.INK, theme.PANEL)
     surface.blit(coins, (x + half, baseline - theme.font(26).get_ascent()))
     y = label_end + big.get_height() + 2
 
     draw_rate_strip(surface, x, y, width, STRIP_HEIGHT, hud.expected_history, hud.expected_top)
     y += STRIP_HEIGHT + 4
-    draw_text(surface, "últimos 3 s", 14, theme.INK_SOFT, x, y)
-    note = theme.font(14).render(
-        f"escala de 0 a {hud.expected_top:.0f}", True, theme.INK_SOFT, theme.PANEL
-    )
+    draw_text(surface, tr("últimos 3 s"), 14, theme.INK_SOFT, x, y)
+    scale = tr("escala de 0 a {top:.0f}", top=hud.expected_top)
+    note = theme.font(14).render(scale, True, theme.INK_SOFT, theme.PANEL)
     surface.blit(note, (x + width - note.get_width(), y))
     return y + note.get_height()
 
@@ -337,8 +332,13 @@ def _commentator(surface, x: float, y: float, width: float, hud: PracticeHud) ->
 def subtitle(hud: PracticeHud) -> str:
     """La línea de abajo del cartel: qué ronda practica o qué repasa al estudiar."""
     if hud.state == STUDYING:
-        return f"Repasa {hud.n_epochs} veces {format_count(hud.round_steps)} pasos"
-    return f"Ronda {format_count(hud.round_number)} de {format_count(hud.total_rounds)}, con {hud.n_cars} autos"
+        return tr("Repasa {n} veces {steps} pasos", n=hud.n_epochs, steps=count(hud.round_steps))
+    return tr(
+        "Ronda {n} de {total}, con {cars} autos",
+        n=count(hud.round_number),
+        total=count(hud.total_rounds),
+        cars=hud.n_cars,
+    )
 
 
 def practice_keys_top(cfg: Config) -> float:

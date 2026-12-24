@@ -4,6 +4,7 @@ empaqueta para el navegador (sin PyTorch y legible como Python 3.12, el de pygba
 import ast
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -14,6 +15,7 @@ import pygame
 import pytest
 
 from autos import theme
+from rl import lang
 from rl.render_duel import KEYS, PAD, draw_duel_panel, duel_keys_top
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -253,3 +255,91 @@ def test_the_shipped_note_says_they_come_from_20_hour_runs():
     pygame.font.init()
     cfg = main.DuelDemo(RIVALS).duel.cfg
     assert theme.font(14).size(main.SHIPPED_NOTE)[0] <= cfg.panel_width - 2 * PAD
+
+
+# --- La página que rodea la carrera ------------------------------------------------------------
+
+
+def test_the_page_and_the_race_end_up_in_one_folder(tmp_path):
+    play = tmp_path / "pygbag"
+    play.mkdir()
+    (play / "index.html").write_text("la carrera")
+    files = build.assemble(play, tmp_path / "site")
+    assert {"index.html", "page.css", "page.js", "preview.png", "play/index.html"} <= set(files)
+    assert "Barlow-Medium.ttf" in files
+    assert build.assemble(play, tmp_path / "site") == files  # se rearma sin quejarse
+
+
+def test_the_page_is_not_assembled_over_a_foreign_folder_or_without_a_race(tmp_path):
+    mine = tmp_path / "mis-cosas"
+    mine.mkdir()
+    (mine / "index.html").write_text("no borrar")
+    with pytest.raises(ValueError, match="no es una demo armada"):
+        build.assemble(mine, mine)
+    with pytest.raises(FileNotFoundError, match="no dejó la carrera"):
+        build.assemble(tmp_path / "vacia", tmp_path / "site")
+    assert (mine / "index.html").read_text() == "no borrar"
+
+
+def test_the_page_says_who_made_it_and_where_the_code_is():
+    html = (build.PAGE / "index.html").read_text(encoding="utf-8")
+    assert '<html lang="en">' in html and "Lucas Arce" in html
+    assert "https://github.com/Lucas-Arce6/rl-vs-evolution-cars" in html
+    assert "https://www.linkedin.com/in/arce-lucas" in html
+    for tag in ("og:title", "og:description", "og:image", "og:url"):
+        assert f'property="{tag}"' in html
+
+
+def test_every_button_of_the_page_does_something_in_the_demo():
+    html = (build.PAGE / "index.html").read_text(encoding="utf-8")
+    buttons = set(re.findall(r'data-action="(.)"', html))
+    assert buttons and buttons <= set(main.KEY_ACTIONS.values())
+
+
+def test_the_language_button_speaks_to_the_demo():
+    script = (build.PAGE / "page.js").read_text(encoding="utf-8")
+    sent = re.search(r'press\(next === "es" \? "(.)" : "(.)"\)', script)
+    assert [main.LANGUAGE_ACTIONS[letter] for letter in sent.groups()] == ["es", "en"]
+    assert not set(main.LANGUAGE_ACTIONS) & set(main.KEY_ACTIONS.values())
+
+
+def test_without_a_page_the_demo_speaks_english_and_nobody_presses_buttons():
+    page = main.Page()
+    assert page.language() == "en" and page.actions() == ""
+    page.ready()  # no hay página a quién avisarle: no hace nada
+
+
+def test_changing_the_language_does_not_restart_the_race():
+    lang.use("en")
+    demo = main.DuelDemo(main.load_shipped_rivals(main.CHAMPIONS))
+    for _ in range(120):
+        demo.step()
+    race, seconds = demo.duel.race, demo.duel.race.time
+    demo.speak("es")
+    assert demo.duel.race is race and race.time == seconds
+    assert demo.duel.rivals[0].name == "Evolución"
+    demo.speak("en")
+    assert demo.duel.rivals[0].name == "Evolution"
+
+
+def test_in_english_the_notes_fit_the_panel():
+    lang.use("en")
+    demo = main.DuelDemo(main.load_shipped_rivals(main.CHAMPIONS))
+    pygame.font.init()
+    for _ in range(2):
+        assert theme.font(14).size(demo.note)[0] <= demo.duel.cfg.panel_width - 2 * PAD
+        demo.toggle_faster()
+
+
+def test_on_a_phone_the_panel_is_cut_between_the_chart_and_the_keys():
+    """En el celular se copia el panel hasta data-panel-height: con el gráfico entero y sin teclas."""
+    html = (build.PAGE / "index.html").read_text(encoding="utf-8")
+    shown = int(re.search(r'data-panel-height="(\d+)"', html)[1])
+    pygame.init()
+    demo = main.DuelDemo(RIVALS)
+    run_to_the_end(demo)  # con todas las vueltas en la tabla, el panel más largo
+    cfg = demo.duel.cfg
+    surface = pygame.Surface((cfg.window_width, cfg.window_height))
+    bottom = draw_duel_panel(surface, demo.duel, cfg, demo.note, keys=main.WEB_KEYS)
+    assert bottom <= shown <= duel_keys_top(cfg, main.WEB_KEYS)
+    pygame.quit()

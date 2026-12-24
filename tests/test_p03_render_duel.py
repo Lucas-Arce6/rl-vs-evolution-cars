@@ -113,6 +113,22 @@ def test_tags_do_not_overlap_at_start(screen):
     assert evolution_tag.bottom < ppo_tag.top  # la evolución arriba
 
 
+def test_tags_never_overlap_in_a_whole_race(screen):
+    """También cuando suben por la pantalla y la evolución, adelante o atrás, va por debajo."""
+    cfg = duel_config(EVOLUTION, PPO, [])
+    for track_name in ("parque", "costanera"):
+        duel = Duel(RIVALS, cfg, track_name)
+        renderer = DuelRenderer(screen, duel.track, cfg)
+        swaps, above = 0, True
+        while not duel.done:
+            duel.tick()
+            evolution_tag, ppo_tag = renderer.tag_rects(duel)
+            assert not evolution_tag.colliderect(ppo_tag), f"{track_name}, {duel.race.time:.2f} s"
+            swaps += above != (evolution_tag.centery < ppo_tag.centery)
+            above = evolution_tag.centery < ppo_tag.centery
+        assert swaps < 60  # cambian de lado al dar vuelta la curva, no titilan
+
+
 def exam(laps: float, ending: str = "time", seconds: float = 45.0) -> Exam:
     return Exam(laps=laps, best_lap=8.62, ending=ending, seconds=seconds)
 

@@ -4,18 +4,24 @@
 (reinforcement learning) and by a genetic algorithm. Same tracks, same driving budget. Then they
 race.**
 
+By **Lucas Arce** · [LinkedIn](https://www.linkedin.com/in/arce-lucas) · [Live demo](https://lucas-arce6.github.io/rl-vs-evolution-cars/) · [Resumen en español](#resumen-en-español)
+
+- **Evolution learns with a tenth of the driving:** its first full lap comes after 0.15 hours, adding
+  up all its cars; PPO's, after 1.42.
+- **After 20 hours each, they almost tie:** 5.11 laps against 5.08 in a 45-second exam (medians of
+  three runs of each method).
+- **Neither copes with a car it doesn't know:** with a higher top speed, both crash on the first lap of
+  their own track, in the same corner (one race, not a general rule).
+
 ![Head to head on the Parque circuit: the evolved champion (blue) and the PPO driver (orange) lap together as ghosts; the side panel shows the gap, every lap time and PPO's critic, a line that dips before the hardest corner](docs/media/duel-parque.gif)
 
 *A full 45 s race on Parque at 2× speed. Blue: the best car of a genetic algorithm. Orange: a
 PPO agent. Each was picked from a 20-hour run of its method on this track (seed 0). The side
-panel shows the gap, lap by lap, and what PPO's critic expects to earn from where the car is (the interface is
-in Spanish: I'm from Argentina).*
+panel shows the gap, lap by lap, and what PPO's critic expects to earn from where the car is.*
 
 **[▶ Watch them race in your browser](https://lucas-arce6.github.io/rl-vs-evolution-cars/)**:
 the real Python code, running in WebAssembly. Nothing to install. Press **F** for a faster car
 and watch where they crash.
-
-*[Resumen en español más abajo](#resumen-en-español).*
 
 This is the sequel to [neuroevolution-cars](https://github.com/Lucas-Arce6/neuroevolution-cars),
 where 200 cars learn to drive with a genetic algorithm written from scratch in NumPy. Here the
@@ -41,7 +47,7 @@ same car learns by reward instead, and the two methods are compared on equal ter
 - **In your browser.** The race needs only NumPy and Pygame, so it runs in the page with
   [pygbag](https://github.com/pygame-web/pygbag). Training needs PyTorch and stays on the desktop.
 
-![The PPO training window: 64 cars practicing on the track; on the right, practicing or studying, the best exam so far, a chart of laps per attempt against hours of driving and the critic of the leading car](docs/etapa2.png)
+![The PPO training window: 64 cars practicing on the track; on the right, practicing or studying, the best exam so far, a chart of laps per attempt against hours of driving and the critic of the leading car](docs/media/ppo-training-window.png)
 
 *PPO practicing: 64 copies of the driver with a little noise on their decisions, to try new
 things. Every 128 steps they stop and the driver studies what happened.*
@@ -142,7 +148,8 @@ simulator, the modules the race uses and the two drivers. A test rebuilds that p
 it with PyTorch, Stable-Baselines3 and Gymnasium blocked, so an accidental import can't break
 the page. Measured in Chromium on my desktop: a physics step takes about 1 ms and drawing a frame
 3 to 9 ms, so the race runs in real time. The demo plays by itself: after each race it shows the
-result for 8 seconds and moves to the other track.
+result for 8 seconds and moves to the other track. The page around the race (`web/page/`) has the
+explanation in English and Spanish, and buttons for phones, which have no keys.
 
 ## Run it
 
@@ -155,16 +162,16 @@ python -m venv .venv
 .venv\Scripts\activate          # Windows; on macOS or Linux: source .venv/bin/activate
 pip install -r requirements.txt
 
-python duel.py                  # the head to head (P: other track, V: rays)
+python duel.py --lang en        # the head to head (P: other track, V: rays)
 python duel.py --headless       # both tracks without a window: lap by lap and the winner
 python duel.py --set max_speed=360           # a faster car for both
 python duel.py --chart critic.png --lang en  # the critic chart above
-python train_ppo.py             # watch PPO learn (T: turbo)
+python train_ppo.py --lang en   # watch PPO learn (T: turbo)
 python train_ppo.py --headless  # train without a window: about 3 minutes
 python compare.py               # evolution vs PPO, 20 h of driving, 3 seeds (about 30 minutes)
 python drive_reward.py          # drive it yourself and see the coins PPO would earn
 python -m pytest -q             # the tests
-python web/build.py --serve     # the web demo, on http://localhost:8000
+python web/build.py --serve     # the web demo, on http://127.0.0.1:8000
 ```
 
 Every setting of the car, the reward and PPO lives in a dataclass and can be changed from the
@@ -182,8 +189,9 @@ command line, for example `python train_ppo.py --set gamma=0.995 --set hidden_ne
 | `rl/comparison.py`, `rl/evolution_run.py`, `rl/compare_report.py` | The comparison with the same budget, its table and chart |
 | `rl/duel.py`, `rl/critic_chart.py` | The head to head (gap, lap times, verdict) and the critic chart |
 | `rl/render_*.py`, `rl/theme.py`, `rl/recording.py` | Everything that draws, and the GIFs |
+| `rl/lang.py` | The texts on screen, in English |
 | `drive_reward.py`, `train_ppo.py`, `compare.py`, `duel.py` | The programs, one per stage |
-| `web/` | The browser version (`main.py`) and its build with pygbag (`build.py`) |
+| `web/` | The browser version (`main.py`), the page around it (`page/`) and the build with pygbag (`build.py`) |
 | `champions/` | The two finalists of the head to head, and generation 29 of the first project |
 | `docs/` | Design document, the plan and a code tour of each stage (in Spanish) |
 | `tests/` | The tests, with pytest |
@@ -216,6 +224,16 @@ What I learned:
   network grows, which is what my previous project,
   [digit-lens](https://github.com/Lucas-Arce6/digit-lens), measured.
 
+## Author
+
+Lucas Arce, from Argentina. [LinkedIn](https://www.linkedin.com/in/arce-lucas) · [GitHub](https://github.com/Lucas-Arce6)
+
+My other projects:
+
+- [neuroevolution-cars](https://github.com/Lucas-Arce6/neuroevolution-cars): 200 cars learn to drive with a genetic algorithm, in plain NumPy
+- [digit-lens](https://github.com/Lucas-Arce6/digit-lens): draw a digit and see what a convolutional network sees (PyTorch, FastAPI, SQL)
+- [quixote-gpt](https://github.com/Lucas-Arce6/quixote-gpt): a small GPT written from scratch that learned to write from *Don Quixote*
+
 ## Resumen en español
 
 **El mismo auto, aprendiendo de dos maneras.** El auto de
@@ -234,9 +252,10 @@ carrera, no una alarma probada, pero se ve qué es un crítico: una apuesta sobr
 sube y baja a lo largo de la vuelta.
 
 **Probalo sin instalar nada:** en [la demo web](https://lucas-arce6.github.io/rl-vs-evolution-cars/)
-corre el mismo código de Python en el navegador. Apretá F para el auto más rápido.
+corre el mismo código de Python en el navegador, con un botón para verla en castellano. Apretá F
+para el auto más rápido.
 
-**Cómo correrlo.** Los mismos comandos de [Run it](#run-it). La interfaz, los comentarios del
+**Cómo correrlo.** Los mismos comandos de [Run it](#run-it). Las ventanas, los comentarios del
 código y los documentos de `docs/` (diseño, planes y un tour del código por etapa) están en
 castellano.
 
