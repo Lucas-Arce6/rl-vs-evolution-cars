@@ -5,19 +5,18 @@ para aprender: las monedas. Una por cada pedacito de pista nueva; frenar, ir par
 vueltas por donde ya pasaste no paga. El intento termina si chocás, si el comisario te saca o
 si se acaba el tiempo.
 
-Correr (desde la carpeta neural_networks, con el entorno .venv). En VS Code: "Ejecutar y
-depurar" → "Premios: manejar y ver el premio". En PowerShell:
-    .venv\Scripts\python.exe proyectos\p03_refuerzo\drive_reward.py
+Correr (desde la carpeta del repo, con el entorno .venv). En PowerShell:
+    .venv\Scripts\python.exe drive_reward.py
 En Git Bash, con el entorno activado:
-    python proyectos/p03_refuerzo/drive_reward.py
-    python proyectos/p03_refuerzo/drive_reward.py --autopilot
-    python proyectos/p03_refuerzo/drive_reward.py --set crash_penalty=50 --set max_speed=400
+    python drive_reward.py
+    python drive_reward.py --autopilot
+    python drive_reward.py --set crash_penalty=50 --set max_speed=400
 
 Las perillas del auto (las del Proyecto 1) y las del premio (rl/config.py) se cambian igual,
 con --set: cada una va sola a donde corresponde.
 
 Guardar una captura sin abrir ventana (con el piloto automático):
-    SDL_VIDEODRIVER=dummy python proyectos/p03_refuerzo/drive_reward.py --screenshot runs/p03/etapa1.png
+    SDL_VIDEODRIVER=dummy python drive_reward.py --screenshot runs/p03/etapa1.png
 """
 
 import argparse

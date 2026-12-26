@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-HERE = Path(__file__).resolve().parents[1]  # proyectos/p03_refuerzo
+HERE = Path(__file__).resolve().parents[1]  # rl-vs-evolution-cars
 P01 = Path(__file__).resolve().parents[2] / "p01_autos"
 FIX = "Los cambios al simulador se hacen en el P1 y se vuelven a copiar."
 

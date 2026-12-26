@@ -16,10 +16,10 @@ activación del P1, así un piloto es un `Brains` del P1.
 **Stack:** Python 3.13, NumPy 2.5.5, Pygame 2.6.1, gymnasium 1.4.0, stable-baselines3 2.9.2
 (PyTorch 2.15 ya instalado), pytest, ruff.
 
-**Spec:** `proyectos/p03_refuerzo/docs/diseno.md`
+**Spec:** `docs/diseno.md`
 
 ## Restricciones globales
-- Todo dentro de `proyectos/p03_refuerzo/`. `autos/` es copia exacta del P1 y **no se edita**.
+- Todo dentro de `rl-vs-evolution-cars/`. `autos/` es copia exacta del P1 y **no se edita**.
 - La lógica (`rl/` salvo `render_reward.py` y `theme.py`) no importa Pygame.
 - Perillas del auto: la `Config` del P1. Perillas del entorno: `EnvConfig` (tarea 2). `--set
   campo=valor` sirve para las dos.
@@ -56,12 +56,12 @@ activación del P1, así un piloto es un `Brains` del P1.
 ### Task 1: la carpeta del proyecto y la copia exacta del simulador
 
 **Archivos:**
-- Crear: `proyectos/p03_refuerzo/{pyproject.toml, requirements.txt, conftest.py}` (README,
+- Crear: `{pyproject.toml, requirements.txt, conftest.py}` (README,
   LICENSE y `.gitignore` ya existen)
-- Copiar: `proyectos/p01_autos/autos/` → `proyectos/p03_refuerzo/autos/` (sin `__pycache__`)
-- Copiar: `proyectos/p01_autos/champions/parque-gen29.npz` → `proyectos/p03_refuerzo/champions/`
-- Crear: `proyectos/p03_refuerzo/rl/__init__.py` (docstring: qué hay en el paquete)
-- Test: `proyectos/p03_refuerzo/tests/test_p03_copy.py`
+- Copiar: `neuroevolution-cars/autos/` → `autos/` (sin `__pycache__`)
+- Copiar: `neuroevolution-cars/champions/parque-gen29.npz` → `champions/`
+- Crear: `rl/__init__.py` (docstring: qué hay en el paquete)
+- Test: `tests/test_p03_copy.py`
 
 **Interfaces:**
 - Produce: `import autos` (el del P1) y `import rl` desde los tests y los programas del P3.
@@ -77,7 +77,7 @@ activación del P1, así un piloto es un `Brains` del P1.
   se saltean con `pytest.skip` si no existe `Path(__file__).resolve().parents[2] / "p01_autos"`
   (el repo público no lo tiene). Mensaje de falla: qué archivo difiere y "los cambios al
   simulador se hacen en el P1 y se vuelven a copiar".
-- [ ] **Paso 3:** `python -m pytest proyectos/p03_refuerzo -q` pasa y `python -m pytest -q` (el
+- [ ] **Paso 3:** `python -m pytest -q` pasa y `python -m pytest -q` (el
   taller entero, con dos paquetes `autos`) también. **Commit:** "P3 etapa 1: carpeta del
   proyecto y copia exacta del simulador del P1".
 
@@ -293,18 +293,18 @@ color nuevo); modificar `.vscode/launch.json` (raíz); tests `tests/test_p03_dri
   (`draw_reward_panel(...)` devuelve menos que `keys_top(KEYS, cfg.window_height - PAD)` en el
   peor caso: con cartel de final).
 - [ ] **Paso 3:** fallan. **Paso 4:** implementar. **Paso 5:** pasan. Captura con
-  `SDL_VIDEODRIVER=dummy python proyectos/p03_refuerzo/drive_reward.py --screenshot
+  `SDL_VIDEODRIVER=dummy python drive_reward.py --screenshot
   runs/p03/etapa1.png` (y otra con un final), mirarla y corregir hasta que se vea como el P1.
   Botones en `launch.json`: "Premios: manejar y ver el premio" y "Premios: manejar con perillas
   (--set)". **Commit:** "P3 etapa 1: manejar vos y ver el premio".
 
 ### Task 8: verificación
-- [ ] `ruff check .` y `ruff format --check .` limpios en `proyectos/p03_refuerzo`;
-  `python -m pytest proyectos/p03_refuerzo -q` en menos de un minuto; `python -m pytest -q` (el
+- [ ] `ruff check .` y `ruff format --check .` limpios en `rl-vs-evolution-cars`;
+  `python -m pytest -q` en menos de un minuto; `python -m pytest -q` (el
   taller entero) pasa.
 - [ ] Medir y anotar para el tour: pasos por segundo de `CarsVecEnv` con 1, 16, 64 y 200 autos y
   acciones al azar (se esperan del orden de 3.000 a 29.000, como en el diseño).
-- [ ] La captura final queda en `proyectos/p03_refuerzo/docs/etapa1.png`. **Commit:** "P3 etapa 1:
+- [ ] La captura final queda en `docs/etapa1.png`. **Commit:** "P3 etapa 1:
   verificación y captura".
 
 ### Task 9: el PR de la etapa en `rl-vs-evolution-cars`

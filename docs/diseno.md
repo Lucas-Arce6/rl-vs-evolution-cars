@@ -19,7 +19,7 @@ evolución en las mismas pistas. Dos objetivos, como siempre:
 1. Que Lucas entienda el aprendizaje por refuerzo a nivel "buen mecánico", sin matemática: el
    entorno, el premio, el piloto y el comentarista, practicar y estudiar, la duda (exploración),
    y qué tocar si "el premio no sube" o "el auto aprende a quedarse quieto".
-2. Que quede como ejemplo real para empleadores: Gymnasium (el formato estándar de entornos de
+2. Que quede terminado y a la vista: Gymnasium (el formato estándar de entornos de
    la industria), Stable-Baselines3 con PyTorch, una comparación honesta con números y un repo
    con un PR revisado por etapa.
 
@@ -74,7 +74,7 @@ más lo que hizo; si le fue peor, menos).
 - **PPO corre en el procesador** (`device="cpu"`). Con una red tan chica la GPU no ayuda: la
   documentación de SB3 lo dice para PPO sin red convolucional. Se mide una vez como perilla (la
   carrera CPU contra GPU del P2, al revés).
-- **La carpeta `proyectos/p03_refuerzo/` es autocontenida.** El paquete `autos/` del P1 (lógica,
+- **La carpeta `rl-vs-evolution-cars/` es autocontenida.** El paquete `autos/` del P1 (lógica,
   dibujo y fuentes) se copia **tal cual** y no se edita acá: lo nuevo va en otro paquete. Un test
   compara la copia con el original y avisa si se separan (se saltea solo en el repo público,
   donde no está la carpeta del P1).
@@ -88,7 +88,7 @@ más lo que hizo; si le fue peor, menos).
 - **Manejar no necesita PyTorch:** el piloto entrenado se guarda como un cerebro del P1 (NumPy) y
   el comentarista también se exporta a NumPy. El cara a cara, el examen y la demo web andan sin
   PyTorch ni Stable-Baselines3. Entrenar sí los necesita.
-- Checkpoints en `checkpoints/p03/`, corridas en `runs/p03/`, resúmenes en `experimentos/p03_*.md`.
+- Checkpoints en `checkpoints/p03/`, corridas en `runs/p03/`, resúmenes en `docs/experiments/p03_*.md`.
 - **Tests rápidos** (todo el P3 en menos de un minuto, en CPU): entrenamientos de juguete de
   pocos pasos; nada de entrenar de verdad en los tests.
 - **Git y pull requests**, como en el P2: se trabaja en el taller, en la rama del hilo. El
@@ -187,7 +187,7 @@ más lo que hizo; si le fue peor, menos).
   la primera vuelta completa y hasta dar vueltas seguido, vueltas y mejor vuelta en 45 s, reloj, y
   el examen en la Costanera. Al campeón de la evolución y al piloto de PPO se los elige con la
   misma regla. Un gráfico con los dos aprendiendo en el mismo eje (segundos de manejo) y el
-  resumen en `experimentos/p03_comparacion.md`. Para correr la evolución con su conteo de
+  resumen en `docs/experiments/p03_comparacion.md`. Para correr la evolución con su conteo de
   segundos de manejo, el P3 tiene su propio lazo de tandas en varios núcleos (el del P1 no lleva
   ese conteo).
 - **El cara a cara** (etapa 4, `duel.py`): los dos autos en una tanda del P1 (`Race` con
@@ -219,13 +219,12 @@ más lo que hizo; si le fue peor, menos).
 3. **La comparación con números:** mismas pistas, mismo presupuesto de práctica, 3 semillas,
    examen en la Costanera.
 4. **El cara a cara:** la pantalla estrella con el comentarista en el panel, y el GIF.
-5. **Publicarlo:** repo público, README en inglés con resumen en español, GIF, demo web (pygbag,
-   solo NumPy, como la del P1), post de LinkedIn y práctica de entrevista. Nada público sin el OK
-   de Lucas.
+5. **Publicarlo:** repo público, README en inglés con resumen en español, GIF y demo web (pygbag,
+   solo NumPy, como la del P1). Nada público sin el OK de Lucas.
 
 ## Estructura
 ```
-proyectos/p03_refuerzo/
+rl-vs-evolution-cars/
   autos/            copia exacta del paquete del P1 (no se edita acá)
   rl/               lo nuevo: premio, entornos, PPOConfig, guardar, dibujo del P3
   champions/        el campeón de la evolución y el piloto de PPO del cara a cara (y la demo)

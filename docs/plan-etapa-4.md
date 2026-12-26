@@ -19,7 +19,7 @@ mira el `Duel` y lo pinta. `rl/recording.py` le pasa los cuadros a ffmpeg (GIF o
 dependencia de Python) solo para el GIF. Sin dependencias nuevas. Ni torch ni SB3: el cara a cara
 anda con NumPy.
 
-**Spec:** `proyectos/p03_refuerzo/docs/diseno.md` (secciones "La foto del proyecto", "El cara a
+**Spec:** `docs/diseno.md` (secciones "La foto del proyecto", "El cara a
 cara", "Dirección visual", "Etapas", 4).
 
 ## Lo que ya se midió (antes de escribir este plan)
@@ -74,7 +74,7 @@ Los dos rivales, juntos en una tanda de 45 s (`champions/duelo-*.npz`):
   Va a `docs/duelo-parque.gif` (para el README de la etapa 5).
 
 ## Restricciones globales
-- Todo dentro de `proyectos/p03_refuerzo/`. `autos/` es copia exacta del P1 y **no se edita**.
+- Todo dentro de `rl-vs-evolution-cars/`. `autos/` es copia exacta del P1 y **no se edita**.
 - `rl/duel.py`, `rl/render_duel.py`, `rl/recording.py` y `duel.py` no importan torch ni SB3.
   La lógica (`rl/duel.py`) tampoco importa Pygame.
 - Paso fijo de 1/60 s: con ventana, sin ventana y en el GIF, la misma tanda da lo mismo.
@@ -260,7 +260,7 @@ Los dos rivales, juntos en una tanda de 45 s (`champions/duelo-*.npz`):
   (ya medidas arriba): `max_speed=360` (los dos chocan donde se preocupa el comentarista),
   `track_width=50` en la Costanera (la evolución aguanta, PPO no) y `ray_length=100` (casi nada
   cambia: van a fondo y doblan con lo que tienen cerca). Resultados en
-  `experimentos/p03_duelo.md`.
+  `docs/experiments/p03_duelo.md`.
 - [ ] `herramientas/exportar.py p03_refuerzo rl-vs-evolution-cars`, rama `etapa-4`, PR en el
   repo privado con la revisión y las decisiones como comentarios (entra también
   `docs/tour-etapa-3.md` si no estaba). Merge solo con el OK de Lucas.

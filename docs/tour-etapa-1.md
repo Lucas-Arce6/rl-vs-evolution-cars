@@ -23,7 +23,7 @@ pedacito de pista nueva. Esta etapa no entrena nada todavía: arma el mundo dond
   estudiaste: si el auto, la pista o los sensores cambiaran, la comparación con la evolución
   (etapa 3) no sería pareja.
 - **Recibe → devuelve:** nada: es una carpeta. El test compara archivo por archivo, byte por
-  byte, con `proyectos/p01_autos/autos/` (y el campeón de la generación 29).
+  byte, con `neuroevolution-cars/autos/` (y el campeón de la generación 29).
 - **Perilla:** ninguna. Los cambios al simulador se hacen en el P1 y se vuelven a copiar.
 - **Síntoma si anda mal:** el test dice qué archivo difiere. En el repo público del P3 no está
   la carpeta del P1: ahí el test se saltea solo.
@@ -131,7 +131,7 @@ pedacito de pista nueva. Esta etapa no entrena nada todavía: arma el mundo dond
 ## Perillas para tocar
 En VS Code: "Premios: manejar con perillas (--set)", o en Git Bash con el entorno activado:
 
-1. **La multa por chocar:** `python proyectos/p03_refuerzo/drive_reward.py --set crash_penalty=50`.
+1. **La multa por chocar:** `python drive_reward.py --set crash_penalty=50`.
    Chocá a propósito al principio: el cartel dice que juntaste monedas negativas. Es la perilla
    que la etapa 2 va a probar para ver si el piloto aprende más prudente.
 2. **Decidir menos seguido:** `--set action_repeat=8 --autopilot`. Cada decisión dura 8 tics

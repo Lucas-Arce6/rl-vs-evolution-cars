@@ -6,7 +6,7 @@
 **Objetivo:** que la evolución del P1 y PPO aprendan en el Parque con **el mismo presupuesto de
 horas de manejo**, contadas con la misma vara, 3 semillas cada uno; elegir al mejor de cada
 corrida con la misma regla; examinarlos en la Costanera; y dejar un gráfico, una tabla y el
-resumen en `experimentos/p03_comparacion.md`. Los elegidos de la semilla 0 quedan en
+resumen en `docs/experiments/p03_comparacion.md`. Los elegidos de la semilla 0 quedan en
 `champions/` como los rivales del cara a cara (etapa 4).
 
 **Arquitectura:** una **corrida** (`Run`) es una lista de **candidatos** (`Candidate`): cada vez
@@ -22,7 +22,7 @@ elegido) y arma el informe desde la carpeta: si se corta, se vuelve a correr y s
 **Stack:** Python 3.13, NumPy 2.5.5, gymnasium 1.4.0, stable-baselines3 2.9.2, PyTorch 2.15
 (CPU), matplotlib 3.11, pytest, ruff. Sin dependencias nuevas.
 
-**Spec:** `proyectos/p03_refuerzo/docs/diseno.md` (secciones "Cómo funciona", la comparación;
+**Spec:** `docs/diseno.md` (secciones "Cómo funciona", la comparación;
 "Sería un fracaso aunque ande"; "Dirección visual"; "Etapas", 3).
 
 ## Lo que ya se midió (antes de escribir este plan)
@@ -64,7 +64,7 @@ de manejo = 216.000 pasos, unos 20 s de reloj).
   `<metodo>` es `evolucion` o `ppo`.
 
 ## Restricciones globales
-- Todo dentro de `proyectos/p03_refuerzo/`. `autos/` es copia exacta del P1 y **no se edita**.
+- Todo dentro de `rl-vs-evolution-cars/`. `autos/` es copia exacta del P1 y **no se edita**.
 - Solo `rl/training.py`, `train_ppo.py`, `compare.py` y sus tests importan torch o SB3. La
   evolución, la regla, el informe y el gráfico andan sin PyTorch.
 - Las perillas de `--set` valen para los dos métodos a la vez (`Config`, `EnvConfig`,
@@ -223,7 +223,7 @@ de manejo = 216.000 pasos, unos 20 s de reloj).
 ### Task 5: `compare.py`, la corrida de verdad y el resumen
 
 **Archivos:**
-- Crear: `compare.py`, `experimentos/p03_comparacion.md` (en el taller),
+- Crear: `compare.py`, `docs/experiments/p03_comparacion.md` (en el taller),
   `champions/duelo-evolucion.npz`, `champions/duelo-ppo.npz`, `docs/comparacion.png`
 - Modificar: `.vscode/launch.json` del taller ("Premios: comparar con la evolución" y "Premios:
   comparar rápido (2 h, una semilla)")
@@ -244,12 +244,12 @@ de manejo = 216.000 pasos, unos 20 s de reloj).
   (con los archivos de la evolución ya hechos y `--only ppo`, no vuelve a correr la evolución y el
   informe tiene las dos), `test_bad_knob_exits_clearly` (`--set nope=1` → `SystemExit` con "No
   pude arrancar").
-- [ ] **Paso 2:** implementar. Correr de verdad `python proyectos/p03_refuerzo/compare.py` (20 h,
+- [ ] **Paso 2:** implementar. Correr de verdad `python compare.py` (20 h,
   3 semillas, solo, sin otra cosa corriendo) y guardar la salida para el tour.
 - [ ] **Paso 3:** mirar el gráfico y corregir lo que se vea mal; copiarlo a
   `docs/comparacion.png` (y en inglés a `docs/comparacion-en.png`, para el README). Copiar los
   elegidos de la semilla 0 a `champions/duelo-evolucion.npz` y `champions/duelo-ppo.npz`.
-  Escribir `experimentos/p03_comparacion.md`: la tabla, el veredicto y la lectura en criollo.
+  Escribir `docs/experiments/p03_comparacion.md`: la tabla, el veredicto y la lectura en criollo.
 - [ ] **Paso 4:** tests y ruff; commit "P3 etapa 3: la comparación de verdad".
 
 ### Task 6: revisión, tour, perillas y PR
@@ -259,7 +259,7 @@ de manejo = 216.000 pasos, unos 20 s de reloj).
   presupuesto, el veredicto, el gráfico). Perillas medidas con `--out` aparte, una semilla
   (orientativo): el cerebro grande para los dos (`hidden_neurons=32`), largar en cualquier lado
   para PPO (`random_start=true`, ¿ayuda en la Costanera?) y la foto a la hora contra a las 20 h
-  (sale del informe, sin correr nada). Se suman a `experimentos/p03_comparacion.md`.
+  (sale del informe, sin correr nada). Se suman a `docs/experiments/p03_comparacion.md`.
 - [ ] `herramientas/exportar.py p03_refuerzo rl-vs-evolution-cars`, rama `etapa-3`, PR en el
   repo privado con la revisión y las decisiones como comentarios (entra también
   `docs/tour-etapa-2.md` si no estaba). Merge solo con el OK de Lucas.

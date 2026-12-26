@@ -10,7 +10,7 @@ cada uno) corren juntos en la misma pista, como fantasmas que no se chocan. El p
 de la Fórmula 1: quién va primero, cuánto atrás viene el otro, el tiempo de cada vuelta. Abajo,
 el comentarista de PPO dice cuánto espera cobrar desde donde está, y dibuja su vuelta entera.
 
-Lo que salió (detalle en `experimentos/p03_duelo.md`):
+Lo que salió (detalle en `docs/experiments/p03_duelo.md`):
 
 | | Evolución | PPO |
 |---|---|---|
@@ -111,24 +111,24 @@ pausa, V los rayos, C los checkpoints.
 
 ## Perillas para tocar
 En Git Bash con el entorno activado (o "Premios: el cara a cara" en VS Code y le agregás los
-`--set`). Están medidas en `experimentos/p03_duelo.md`; cada una tarda unos segundos.
+`--set`). Están medidas en `docs/experiments/p03_duelo.md`; cada una tarda unos segundos.
 
 1. **Un auto más rápido para los dos:**
    ```
-   python proyectos/p03_refuerzo/duel.py --set max_speed=360
+   python duel.py --set max_speed=360
    ```
    Los dos chocan a los 7 s, en la horquilla de los tres cuartos: **justo donde el comentarista
    se preocupaba**. Mirá el gráfico: antes de chocar cae a 26 monedas. En la
    Costanera chocan en la primera horquilla, también su pozo.
 2. **Una pista más angosta, en la pista nueva:**
    ```
-   python proyectos/p03_refuerzo/duel.py --track costanera --set track_width=50
+   python duel.py --track costanera --set track_width=50
    ```
    La evolución aguanta las 45 s (4,65 vueltas); PPO choca a los 3,3 s en la primera
    horquilla. En el Parque, con este ancho, chocan los dos.
 3. **Rayos más cortos:**
    ```
-   python proyectos/p03_refuerzo/duel.py --set ray_length=100
+   python duel.py --set ray_length=100
    ```
    Casi nada cambia (5,07 contra 5,06 vueltas): con la mitad de vista doblan igual, porque se
    guían por lo que tienen cerca. Apretá V para ver los rayos.

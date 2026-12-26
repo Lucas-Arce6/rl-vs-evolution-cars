@@ -89,7 +89,7 @@ def load_champion(path: Path) -> Champion:
     if not path.exists():
         raise FileNotFoundError(
             f"no hay ningún campeón en {path}. Entrená uno primero: "
-            "python proyectos/p01_autos/train.py --headless"
+            "python neuroevolution-cars/train.py --headless"
         )
     with np.load(path, allow_pickle=False) as data:
         arrays = {name: data[name] for name in ARRAYS}

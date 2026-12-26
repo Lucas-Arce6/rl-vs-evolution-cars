@@ -307,7 +307,7 @@ def _away(row: Row) -> str:
 
 
 def save_summary_md(rows: list[Row], path: Path) -> None:
-    """Las dos tablas del resumen, en castellano (van a `experimentos/p03_comparacion.md`)."""
+    """Las dos tablas del resumen, en castellano (van a `docs/experiments/p03_comparacion.md`)."""
     lines = [
         "## Cada corrida",
         "",

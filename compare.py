@@ -6,12 +6,11 @@ sumados), con 3 semillas cada uno. Cada vez que un método tiene un piloto, lo e
 duda en el Parque) y lo anota como candidato. Al final, al mejor candidato de cada corrida se lo
 elige con la misma regla y se lo examina en la Costanera, una pista que ninguno vio.
 
-Correr (desde la carpeta neural_networks, con el entorno .venv). En VS Code: "Ejecutar y
-depurar" → "Premios: comparar con la evolución". En Git Bash, con el entorno activado:
-    python proyectos/p03_refuerzo/compare.py                         # 20 h, semillas 0 1 2 (~30 min)
-    python proyectos/p03_refuerzo/compare.py --hours 2 --seeds 0     # rápido
-    python proyectos/p03_refuerzo/compare.py --only evolucion        # un solo método
-    python proyectos/p03_refuerzo/compare.py --set hidden_neurons=32 --out runs/p03/cerebro32
+Correr (desde la carpeta del repo, con el entorno .venv). En Git Bash, con el entorno activado:
+    python compare.py                         # 20 h, semillas 0 1 2 (~30 min)
+    python compare.py --hours 2 --seeds 0     # rápido
+    python compare.py --only evolucion        # un solo método
+    python compare.py --set hidden_neurons=32 --out runs/p03/cerebro32
 
 Cada corrida queda en `--out` (runs/p03/comparacion): su tabla (`evolucion-s0.csv`) y su
 elegido (`evolucion-s0.npz`: un campeón del P1; `ppo-s0.npz`: un piloto con su comentarista).

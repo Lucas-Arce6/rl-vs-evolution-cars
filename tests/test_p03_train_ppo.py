@@ -66,7 +66,7 @@ def test_chart_without_exams():
 
 
 def test_runs_as_a_program():
-    # Como lo corre Lucas (python proyectos/p03_refuerzo/train_ppo.py --headless), no main().
+    # Como lo corre Lucas (python train_ppo.py --headless), no main().
     program = Path(train_ppo.__file__).resolve()
     done = subprocess.run(
         [sys.executable, str(program), *toy_args("--headless")],

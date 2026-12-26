@@ -1,6 +1,6 @@
 # P3 etapa 4: el cara a cara
 
-Fecha: 2026-12-11. Script: `proyectos/p03_refuerzo/duel.py --headless` (las dos pistas, sin
+Fecha: 2026-12-11. Script: `duel.py --headless` (las dos pistas, sin
 ventana). Rivales: los elegidos de la semilla 0 de la etapa 3 (`champions/duelo-*.npz`): la
 evolución en la generación 15 y PPO en la ronda 293, elegidos de corridas de 20 h de manejo. Tanda de 45 s,
 sin duda: es determinista, así que una corrida alcanza (sale igual siempre).
@@ -37,9 +37,9 @@ cuarto de vuelta). Son los dos lugares donde más se juega.
 Cómo correrlas (en Git Bash con el entorno activado):
 
 ```
-python proyectos/p03_refuerzo/duel.py --headless --set max_speed=360
-python proyectos/p03_refuerzo/duel.py --track costanera --set track_width=50
-python proyectos/p03_refuerzo/duel.py --headless --set ray_length=100
+python duel.py --headless --set max_speed=360
+python duel.py --track costanera --set track_width=50
+python duel.py --headless --set ray_length=100
 ```
 
 ## Lo que se lleva

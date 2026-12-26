@@ -12,7 +12,7 @@ vez que tiene un piloto, lo examinan 45 s sin duda. Al final se elige al mejor d
 misma regla y se lo lleva a la Costanera, una pista que nunca vio. Se repite con 3 semillas,
 porque con una sola podría ser suerte.
 
-Lo que salió (detalle en `experimentos/p03_comparacion.md`):
+Lo que salió (detalle en `docs/experiments/p03_comparacion.md`):
 
 | | Evolución | PPO |
 |---|---|---|
@@ -122,19 +122,19 @@ hora 1,5 y la 2,5 y después llega casi al mismo lugar.
 
 ## Perillas para tocar
 En Git Bash con el entorno activado (o "Premios: comparar rápido" en VS Code y le agregás los
-`--set`). Las tres están medidas con la semilla 0 (`experimentos/p03_comparacion.md`): cada
+`--set`). Las tres están medidas con la semilla 0 (`docs/experiments/p03_comparacion.md`): cada
 una tarda unos 8 minutos y va a su propia carpeta, para no mezclarse con la comparación buena.
 
 1. **El cerebro grande para los dos:**
    ```
-   python proyectos/p03_refuerzo/compare.py --seeds 0 --set hidden_neurons=32 --out runs/p03/perilla_cerebro32
+   python compare.py --seeds 0 --set hidden_neurons=32 --out runs/p03/perilla_cerebro32
    ```
    El final casi no cambia (5,13 y 5,06 vueltas), pero PPO deja de desarmarse: llega a 4,9
    vueltas con 1,4 h en vez de 2,9 h. Y la evolución arranca con un auto de 4,6 vueltas en la
    generación 1: entre 200 cerebros grandes al azar, alguno ya maneja.
 2. **Largar en cualquier lado (solo PPO):**
    ```
-   python proyectos/p03_refuerzo/compare.py --seeds 0 --set random_start=true --out runs/p03/perilla_arranque
+   python compare.py --seeds 0 --set random_start=true --out runs/p03/perilla_arranque
    ```
    La evolución sale idéntica (la perilla es del entorno de PPO, no se cuela). En la Costanera,
    PPO no mejora (4,79 igual), pero en esta semilla no se desarma. Con una sola semilla puede ser
@@ -155,8 +155,8 @@ Respondé con la letra, por ejemplo 1a 2c 3b.
      vez); la evolución no necesita examen aparte: su tanda ya es en la misma pista, 45 s y sin
      duda, y esos segundos ya están contados.
    - c) Porque la evolución no tiene examen.
-2. La evolución gana "vueltas del elegido" 5,11 contra 5,08. ¿Qué decís si te preguntan en una
-   entrevista?
+2. La evolución gana "vueltas del elegido" 5,11 contra 5,08. ¿Cómo se lo contás a
+   alguien?
    - a) Que la evolución es mucho mejor que PPO.
    - b) Que con este cerebro chico y este simulador, la evolución aprende con un décimo del
      manejo y sin caídas; al final la diferencia es chica (0,6%), aunque las 3 semillas están
