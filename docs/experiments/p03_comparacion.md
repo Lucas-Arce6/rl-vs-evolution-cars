@@ -1,6 +1,6 @@
 # P3 etapa 3: la evolución contra PPO, con el mismo presupuesto de manejo
 
-Fecha: 2026-12-11. Script: `proyectos/p03_refuerzo/compare.py` (perillas de fábrica de los dos).
+Fecha: 2026-12-11. Script: `compare.py` (perillas de fábrica de los dos).
 Corridas, tablas y elegidos en `runs/p03/comparacion/`; salida completa en
 `runs/p03/comparacion.log` (PPO) y `runs/p03/comparacion-evolucion.log` (la evolución, vuelta a
 correr después de los arreglos del reloj). Corrió sola, sin otra cosa en la compu.
@@ -12,7 +12,7 @@ si empatan, la mejor vuelta más rápida). Un método gana una medida solo si su
 mejor que las 3 del otro; si los rangos se tocan, es empate.
 
 El gráfico (vueltas en cada examen contra horas de manejo y contra minutos de reloj) quedó
-en `runs/p03/comparacion/comparacion.png`, copiado a `proyectos/p03_refuerzo/docs/comparacion.png`
+en `runs/p03/comparacion/comparacion.png`, copiado a `docs/comparacion.png`
 (y en inglés, `comparacion-en.png`).
 
 ## El resultado

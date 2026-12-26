@@ -4,8 +4,8 @@ Las perillas del auto (pista, física, sensores, comisario, tiempo de la tanda, 
 siendo la `Config` del Proyecto 1. El tamaño del piloto también: es `hidden_neurons`, porque el
 piloto es un cerebro del Proyecto 1. Acá van solo las nuevas. Todas se cambian igual, sin tocar
 el código, y cada una va sola a su casa:
-    python proyectos/p03_refuerzo/drive_reward.py --set max_speed=400 --set crash_penalty=50
-    python proyectos/p03_refuerzo/train_ppo.py --set gamma=0.995 --set hidden_neurons=16
+    python drive_reward.py --set max_speed=400 --set crash_penalty=50
+    python train_ppo.py --set gamma=0.995 --set hidden_neurons=16
 """
 
 import math
@@ -97,7 +97,7 @@ class PPOConfig:
     """Las perillas de PPO (con los nombres de Stable-Baselines3) y de la práctica.
 
     Los valores de fábrica son los de SB3, salvo los que se midieron en la etapa 2 (ver
-    `experimentos/p03_etapa2.md`): con estos, el piloto de 74 números da vueltas al Parque en
+    `docs/experiments/p03_etapa2.md`): con estos, el piloto de 74 números da vueltas al Parque en
     unos 2 minutos de entrenamiento en el procesador.
     """
 

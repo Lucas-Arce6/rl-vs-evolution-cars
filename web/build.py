@@ -14,9 +14,9 @@ Queda todo en `build/site/`, que se sube tal cual a cualquier hosting estático:
 
 Es la misma receta que la demo del Proyecto 1 (`neuroevolution-cars/web/build.py`).
 
-Correr desde la carpeta neural_networks, con el entorno .venv activado:
-    python proyectos/p03_refuerzo/web/build.py           # arma proyectos/p03_refuerzo/build/site
-    python proyectos/p03_refuerzo/web/build.py --serve   # la arma y la sirve en 127.0.0.1:8000
+Correr desde la carpeta del repo, con el entorno .venv activado:
+    python web/build.py           # arma build/site
+    python web/build.py --serve   # la arma y la sirve en 127.0.0.1:8000
 La primera vez pygbag baja su motor (Python compilado a WebAssembly) y lo guarda en caché.
 """
 
@@ -28,7 +28,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parent.parent  # proyectos/p03_refuerzo
+PROJECT = Path(__file__).resolve().parent.parent  # rl-vs-evolution-cars
 BUILD = PROJECT / "build"  # fuera de git
 APP = BUILD / "duelo-web"  # la carpeta que empaqueta pygbag (su nombre es el del .apk)
 SITE = BUILD / "site"  # la página terminada: esto se publica

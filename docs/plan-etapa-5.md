@@ -19,9 +19,8 @@ Pygame: ni PyTorch ni SB3 ni Gymnasium viajan al navegador. El gráfico nuevo vi
 pygbag 0.9.3 (ya instalado desde el P1; en el navegador corre CPython 3.12 + NumPy 2.0.2 +
 pygame-ce). ffmpeg (ya instalado) para GIF y MP4. GitHub Actions y GitHub Pages.
 
-**Spec:** `docs/diseno.md` (etapa 5: "repo público, README en inglés con resumen en español, GIF,
-demo web (pygbag, solo NumPy, como la del P1), post de LinkedIn y práctica de entrevista. Nada
-público sin el OK de Lucas") y `ROADMAP.md` ("Cómo se publica cada proyecto").
+**Spec:** `docs/diseno.md` (etapa 5: "repo público, README en inglés con resumen en español, GIF
+y demo web (pygbag, solo NumPy, como la del P1). Nada público sin el OK de Lucas").
 
 ## Lo que ya se midió (antes de escribir este plan)
 - **El código del cara a cara entra en el Python del navegador:** `autos/` y los módulos de `rl/`
@@ -99,7 +98,7 @@ público sin el OK de Lucas") y `ROADMAP.md` ("Cómo se publica cada proyecto").
 - [ ] **Step 2:** correrlo: falla (`keys` no existe).
 - [ ] **Step 3:** sumar el parámetro `keys` a las tres funciones (el renderer lo guarda y se lo
   pasa al panel).
-- [ ] **Step 4:** `python -m pytest proyectos/p03_refuerzo/tests/test_p03_render_duel.py -q`: pasa.
+- [ ] **Step 4:** `python -m pytest tests/test_p03_render_duel.py -q`: pasa.
 - [ ] **Step 5:** commit.
 
 ### Task 2: La demo web del cara a cara
@@ -153,8 +152,8 @@ público sin el OK de Lucas") y `ROADMAP.md` ("Cómo se publica cada proyecto").
 - [ ] **Step 3:** escribir `web/main.py` (el bucle como el del P1: eventos, `SimClock`, un
   `DuelRenderer` por pista con `WEB_KEYS`, `SpeedMeter` que escribe `[demo] carrera al X%` en la
   consola) y `web/build.py` (como el del P1, con la lista de arriba).
-- [ ] **Step 4:** `python -m pytest proyectos/p03_refuerzo -q` y `ruff check`: pasan.
-- [ ] **Step 5:** probarla de verdad: `python proyectos/p03_refuerzo/web/build.py --serve` y el
+- [ ] **Step 4:** `python -m pytest -q` y `ruff check`: pasan.
+- [ ] **Step 5:** probarla de verdad: `python web/build.py --serve` y el
   Chromium de Playwright sin ventana (ver la memoria del P1): la consola tiene que decir
   `carrera al ~100%`, y una captura del navegador tiene que verse igual que la ventana de la compu.
   Anotar los ms de paso y de dibujo para el README.
@@ -192,7 +191,7 @@ público sin el OK de Lucas") y `ROADMAP.md` ("Cómo se publica cada proyecto").
 ### Task 4: README, medios, CI y tour
 
 **Files:**
-- Create: `docs/media/` (`duel-parque.gif` mudado de `docs/duelo-parque.gif`, `duel-parque.mp4`,
+- Create: `docs/media/` (`duel-parque.gif` mudado de `docs/duelo-parque.gif`,
   `faster-car.gif`, `critic-lap.png`, `comentarista.png`), `.github/workflows/tests.yml`,
   `.github/workflows/demo.yml`, `requirements-ci.txt`, `docs/tour-etapa-5.md`
 - Modify: `README.md`, `tests/test_p03_copy.py` o un test nuevo de versiones
@@ -203,10 +202,10 @@ público sin el OK de Lucas") y `ROADMAP.md` ("Cómo se publica cada proyecto").
   versión de `requirements.txt`; torch como `2.15.0+cpu`); `test_readme_media_exist` (cada
   imagen o link relativo del README apunta a un archivo que está).
 - [ ] **Step 2:** grabar los medios con el programa de siempre:
-  `duel.py --record docs/media/duel-parque.gif` (y `.mp4` para LinkedIn, que no anima GIF) y
+  `duel.py --record docs/media/duel-parque.gif` y
   `duel.py --set max_speed=360 --speed 1 --record docs/media/faster-car.gif`. Mirar un cuadro de
   cada uno.
-- [ ] **Step 3:** escribir el README (resultados de `experimentos/p03_comparacion.md`,
+- [ ] **Step 3:** escribir el README (resultados de `docs/experiments/p03_comparacion.md`,
   `p03_duelo.md` y `p03_ppo.md`, con los números tal cual), `tests.yml`, `demo.yml` (con
   `if: ${{ !github.event.repository.private }}`), `requirements-ci.txt` y el tour de la etapa.
 - [ ] **Step 4:** `python -m pytest -q` (taller entero) y `ruff check . && ruff format --check .`.
@@ -225,5 +224,4 @@ público sin el OK de Lucas") y `ROADMAP.md` ("Cómo se publica cada proyecto").
 
 ## Después del código (con Lucas, sin plan)
 Perillas en la demo (F en la Costanera; `--set track_width=50` en la Costanera, el repaso de la
-etapa 4), chequeo en criollo, práctica de entrevista (`publicacion/p03_entrevista.md`) y
-borrador del post (`publicacion/p03_linkedin.md`, con el MP4 y el gráfico del comentarista).
+etapa 4) y chequeo en criollo.

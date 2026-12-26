@@ -54,7 +54,7 @@ def test_readme_shows_the_duel_and_the_commentator():
 
 def exists(link: str) -> bool:
     """¿Está el archivo del link? `docs/experiments/` lo arma exportar.py en el repo público con
-    los resúmenes de `experimentos/p03_*.md` del taller: en el taller se busca ahí."""
+    los resúmenes de `docs/experiments/p03_*.md` del taller: en el taller se busca ahí."""
     if (ROOT / link).exists():
         return True
     experiments = "docs/experiments/"

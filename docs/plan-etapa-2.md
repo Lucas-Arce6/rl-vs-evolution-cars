@@ -17,10 +17,10 @@ lo único que toca PyTorch y SB3: arma el PPO sobre `VecMonitor(CarsVecEnv)`, ex
 **Stack:** Python 3.13, NumPy 2.5.5, Pygame 2.6.1, gymnasium 1.4.0, stable-baselines3 2.9.2,
 PyTorch 2.15 (CPU), matplotlib 3.11, pytest, ruff. Sin dependencias nuevas.
 
-**Spec:** `proyectos/p03_refuerzo/docs/diseno.md` (secciones "Cómo funciona" y "Etapas", 2).
+**Spec:** `docs/diseno.md` (secciones "Cómo funciona" y "Etapas", 2).
 
 ## Restricciones globales
-- Todo dentro de `proyectos/p03_refuerzo/`. `autos/` es copia exacta del P1 y **no se edita**.
+- Todo dentro de `rl-vs-evolution-cars/`. `autos/` es copia exacta del P1 y **no se edita**.
 - Solo `rl/training.py`, `train_ppo.py` y sus tests importan torch o stable_baselines3. Guardar,
   cargar, el examen y el comentarista exportado andan sin PyTorch.
 - Perillas: la `Config` del P1 (auto y `seed`), `EnvConfig` (premio) y `PPOConfig` (PPO). `--set
@@ -30,7 +30,7 @@ PyTorch 2.15 (CPU), matplotlib 3.11, pytest, ruff. Sin dependencias nuevas.
   de la `Config`** (una sola para el entorno y PPO).
 - **No se normalizan las observaciones** (`VecNormalize` no): ya van de 0 a 1 y el piloto dejaría
   de ser un cerebro del P1. PPO corre con `device="cpu"` de fábrica.
-- Checkpoints en `checkpoints/p03/`, corridas en `runs/p03/`, resúmenes en `experimentos/p03_*.md`.
+- Checkpoints en `checkpoints/p03/`, corridas en `runs/p03/`, resúmenes en `docs/experiments/p03_*.md`.
 - Tests `tests/test_p03_<tema>.py`, en CPU, sin ventana; entrenamientos de juguete (unos cientos
   de pasos): todo el P3 en menos de un minuto. `python -m pytest -q` del taller sigue pasando.
 - Código en inglés; comentarios, docstrings y mensajes en castellano. Ruff limpio. Commits en
@@ -85,7 +85,7 @@ PyTorch 2.15 (CPU), matplotlib 3.11, pytest, ruff. Sin dependencias nuevas.
 - [ ] **Paso 2:** implementar. `drive_reward.py` usa `np.random.default_rng(cfg.seed)`. El
   docstring de `vec_env.py` aclara que la igualdad con N `CarEnv` es largando en la línea (con
   `random_start` cada uno sortea con su semilla).
-- [ ] **Paso 3:** `python -m pytest proyectos/p03_refuerzo -q` pasa; ruff limpio; commit
+- [ ] **Paso 3:** `python -m pytest -q` pasa; ruff limpio; commit
   "P3 etapa 2: las perillas de PPO".
 
 ### Task 2: el premio mal puesto y las vueltas de cada intento
@@ -207,7 +207,7 @@ PyTorch 2.15 (CPU), matplotlib 3.11, pytest, ruff. Sin dependencias nuevas.
   "total_steps=256", ...juguete])` deja los 4 archivos), `test_bad_knob_exits_clearly`
   (`--set nope=1` → `SystemExit` con "No pude arrancar"), `test_chart_without_exams` (una sola
   ronda sin examen no rompe el gráfico).
-- [ ] **Paso 2:** implementar; `python proyectos/p03_refuerzo/train_ppo.py --headless` de verdad
+- [ ] **Paso 2:** implementar; `python train_ppo.py --headless` de verdad
   (con los valores de fábrica) da vueltas al Parque. Guardar la salida para el tour.
 - [ ] **Paso 3:** tests y ruff; commit "P3 etapa 2: entrenar sin ventana".
 

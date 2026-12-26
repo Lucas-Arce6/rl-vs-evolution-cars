@@ -1,6 +1,6 @@
 # P3 etapa 2: experimentos de PPO (perillas de fábrica, piloto, premio y dispositivo)
 
-Fecha: 2026-12-11. Script: `proyectos/p03_refuerzo/train_ppo.py --headless`. Logs crudos y tablas en `runs/p03/exp_<nombre>/`. Pesos en `checkpoints/p03/exp_<nombre>/piloto.npz`. Una semilla por configuración. Nota: las corridas de A y B se hicieron de a 2-3 en paralelo, así que el reloj no es comparable entre ellas (cuentan más como orden de magnitud). Las de C corrieron solas.
+Fecha: 2026-12-11. Script: `train_ppo.py --headless`. Logs crudos y tablas en `runs/p03/exp_<nombre>/`. Pesos en `checkpoints/p03/exp_<nombre>/piloto.npz`. Una semilla por configuración. Nota: las corridas de A y B se hicieron de a 2-3 en paralelo, así que el reloj no es comparable entre ellas (cuentan más como orden de magnitud). Las de C corrieron solas.
 
 ## Antes: elegir las perillas de fábrica
 

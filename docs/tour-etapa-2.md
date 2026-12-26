@@ -158,20 +158,20 @@ recuperó solo. Por eso se guarda **al mejor examinado**, no al último.
 
 ## Perillas para tocar
 En VS Code: "Premios: entrenar con perillas (--set)", o en Git Bash con el entorno activado.
-Las tres están medidas (`experimentos/p03_ppo.md`); sin ventana tardan unos 3 a 6 minutos.
+Las tres están medidas (`docs/experiments/p03_ppo.md`); sin ventana tardan unos 3 a 6 minutos.
 Cada una guarda aparte (`--out` y `--save`), para no pisar al piloto bueno de
 `checkpoints/p03/piloto.npz`. Cada perilla lleva su propio `--set`.
 
 1. **El premio mal puesto:**
    ```
-   python proyectos/p03_refuerzo/train_ppo.py --headless --set reward=survival --out runs/p03/mal --save checkpoints/p03/mal.npz
+   python train_ppo.py --headless --set reward=survival --out runs/p03/mal --save checkpoints/p03/mal.npz
    ```
    Las monedas llegan al tope (2.700 por intento, **más** que las ~1.800 del premio bueno) pero
    el examen da 3,7 vueltas y la mejor vuelta 11,7 s. Aprendió lo que se le pagó: durar, no
    avanzar. Va más despacio para no chocar.
 2. **El tamaño del piloto:**
    ```
-   python proyectos/p03_refuerzo/train_ppo.py --headless --set hidden_neurons=32 --out runs/p03/n32 --save checkpoints/p03/n32.npz
+   python train_ppo.py --headless --set hidden_neurons=32 --out runs/p03/n32 --save checkpoints/p03/n32.npz
    ```
    (o con `=4`). Con 32 llega a 4,9 vueltas en 1,4 h de manejo; con 8, en 2,8 h; con 4, en
    3,3 h. Pero los tres terminan en 5,05 vueltas y 8,7 s: el tamaño cambia qué tan rápido
@@ -179,7 +179,7 @@ Cada una guarda aparte (`--out` y `--save`), para no pisar al piloto bueno de
    cara de la etapa 4 tiene que ser parejo.
 3. **La placa de video contra el procesador:**
    ```
-   python proyectos/p03_refuerzo/train_ppo.py --headless --set device=cuda --set total_steps=300000 --out runs/p03/gpu --save checkpoints/p03/gpu.npz
+   python train_ppo.py --headless --set device=cuda --set total_steps=300000 --out runs/p03/gpu --save checkpoints/p03/gpu.npz
    ```
    y después lo mismo con `device=cpu`. La RTX 2060 tarda 46 s y el procesador 34 s: con una
    red tan chica, mandar los números a la placa y traerlos cuesta más que la cuenta. SB3 lo

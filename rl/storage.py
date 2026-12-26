@@ -84,8 +84,7 @@ def load_pilot(path: Path) -> Pilot:
     """Carga un piloto guardado con `save_pilot`. El cerebro lo lee el cargador del P1."""
     if not path.exists():
         raise FileNotFoundError(
-            f"no hay ningún piloto en {path}. Entrená uno primero: "
-            "python proyectos/p03_refuerzo/train_ppo.py --headless"
+            f"no hay ningún piloto en {path}. Entrená uno primero: python train_ppo.py --headless"
         )
     with np.load(path, allow_pickle=False) as data:
         info = json.loads(str(data["info"]))

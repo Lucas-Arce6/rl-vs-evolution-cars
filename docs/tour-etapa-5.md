@@ -20,7 +20,7 @@ Lo que salió:
 
 Correrlo: en VS Code, "Premios: demo web (localhost:8000)" y abrir http://127.0.0.1:8000. Teclas:
 P otra pista, R largar de nuevo, **F auto más rápido**, Espacio pausa, V y C rayos y checkpoints.
-El gráfico: `python proyectos/p03_refuerzo/duel.py --chart runs/p03/comentarista.png`.
+El gráfico: `python duel.py --chart runs/p03/comentarista.png`.
 
 ## 1. La demo que se maneja sola (`web/main.py`, `DuelDemo`)
 - **Qué hace:** es la pantalla de un bar que pasa una carrera tras otra. Si nadie toca nada,

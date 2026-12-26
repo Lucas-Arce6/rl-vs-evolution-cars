@@ -5,28 +5,27 @@ panel dice quién va adelante y por cuánto, el tiempo de cada vuelta de cada un
 cobrar el piloto de PPO según su comentarista. De fábrica corren los elegidos de la comparación
 de la etapa 3 (semilla 0, elegidos de corridas de 20 h de manejo), que vienen en champions/.
 
-Correr (desde la carpeta neural_networks, con el entorno .venv). En VS Code: "Ejecutar y
-depurar" → "Premios: el cara a cara". En PowerShell:
-    .venv\Scripts\python.exe proyectos\p03_refuerzo\duel.py
+Correr (desde la carpeta del repo, con el entorno .venv). En PowerShell:
+    .venv\Scripts\python.exe duel.py
 En Git Bash, con el entorno activado:
-    python proyectos/p03_refuerzo/duel.py                          # en el Parque
-    python proyectos/p03_refuerzo/duel.py --track costanera        # en la pista que no vieron
-    python proyectos/p03_refuerzo/duel.py --headless               # las dos pistas, sin ventana
-    python proyectos/p03_refuerzo/duel.py --set max_speed=360      # otro mundo, para los dos
-    python proyectos/p03_refuerzo/duel.py --ppo checkpoints/p03/piloto.npz   # tu piloto
+    python duel.py                          # en el Parque
+    python duel.py --track costanera        # en la pista que no vieron
+    python duel.py --headless               # las dos pistas, sin ventana
+    python duel.py --set max_speed=360      # otro mundo, para los dos
+    python duel.py --ppo checkpoints/p03/piloto.npz   # tu piloto
 
 Guardar una captura o grabar el GIF sin abrir ventana (el GIF necesita ffmpeg):
-    SDL_VIDEODRIVER=dummy python proyectos/p03_refuerzo/duel.py --screenshot runs/p03/etapa4.png
-    SDL_VIDEODRIVER=dummy python proyectos/p03_refuerzo/duel.py --record runs/p03/duelo.gif
+    SDL_VIDEODRIVER=dummy python duel.py --screenshot runs/p03/etapa4.png
+    SDL_VIDEODRIVER=dummy python duel.py --record runs/p03/duelo.gif
 
 Con --lang en, la ventana, la captura y el GIF salen en inglés (los del README):
-    python proyectos/p03_refuerzo/duel.py --lang en
+    python duel.py --lang en
 La imagen que se ve al compartir el link de la demo:
-    python proyectos/p03_refuerzo/duel.py --lang en --preview docs/media/preview.png --seconds 41
+    python duel.py --lang en --preview docs/media/preview.png --seconds 41
 
 El gráfico de la vuelta del comentarista, con el auto de siempre y con uno más rápido:
-    python proyectos/p03_refuerzo/duel.py --chart runs/p03/comentarista.png            # castellano
-    python proyectos/p03_refuerzo/duel.py --chart docs/media/critic-lap.png --lang en  # inglés
+    python duel.py --chart runs/p03/comentarista.png            # castellano
+    python duel.py --chart docs/media/critic-lap.png --lang en  # inglés
 """
 
 import argparse

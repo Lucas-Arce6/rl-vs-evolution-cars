@@ -6,14 +6,13 @@ piloto se corrige un poco. En la ventana: el cartel de si está practicando o es
 gráfico de cómo viene (vueltas por intento contra horas de manejo) y el comentarista del que va
 primero (lo que espera cobrar desde donde está).
 
-Correr (desde la carpeta neural_networks, con el entorno .venv). En VS Code: "Ejecutar y
-depurar" → "Premios: entrenar con PPO". En PowerShell:
-    .venv\Scripts\python.exe proyectos\p03_refuerzo\train_ppo.py
+Correr (desde la carpeta del repo, con el entorno .venv). En PowerShell:
+    .venv\Scripts\python.exe train_ppo.py
 En Git Bash, con el entorno activado:
-    python proyectos/p03_refuerzo/train_ppo.py                      # mirarlo practicar
-    python proyectos/p03_refuerzo/train_ppo.py --headless           # sin ventana (unos 3 min)
-    python proyectos/p03_refuerzo/train_ppo.py --set gamma=0.995    # tocar perillas
-    python proyectos/p03_refuerzo/train_ppo.py --set reward=survival --set stall_seconds=1000
+    python train_ppo.py                      # mirarlo practicar
+    python train_ppo.py --headless           # sin ventana (unos 3 min)
+    python train_ppo.py --set gamma=0.995    # tocar perillas
+    python train_ppo.py --set reward=survival --set stall_seconds=1000
 
 Las perillas del auto (Config del P1), del premio (EnvConfig) y de PPO (PPOConfig) se cambian
 igual, con --set: cada una va sola a donde corresponde. El tamaño del piloto es hidden_neurons.
@@ -23,7 +22,7 @@ checkpoints/p03/piloto.npz (un cerebro del P1: se abre con el champion.py del P1
 guarda el modelo entero de SB3 (piloto.zip), la tabla y el gráfico en runs/p03/.
 
 Guardar una captura sin abrir ventana (después de unos segundos de práctica):
-    SDL_VIDEODRIVER=dummy python proyectos/p03_refuerzo/train_ppo.py --screenshot runs/p03/etapa2.png
+    SDL_VIDEODRIVER=dummy python train_ppo.py --screenshot runs/p03/etapa2.png
 """
 
 import argparse
