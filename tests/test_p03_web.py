@@ -303,6 +303,15 @@ def test_the_language_button_speaks_to_the_demo():
     assert not set(main.LANGUAGE_ACTIONS) & set(main.KEY_ACTIONS.values())
 
 
+def test_the_page_fixes_the_shape_of_the_race_once_it_is_drawn():
+    # pygbag mide la carrera una sola vez al arrancar. Si el juego todavía no abrió su ventana, la
+    # deja cuadrada (franjas grises a los costados) hasta que alguien agranda el navegador.
+    script = (build.PAGE / "page.js").read_text(encoding="utf-8")
+    fit = script[script.index("function fitRace") :].split("\n}\n")[0]
+    assert 'dispatchEvent(new Event("resize"))' in fit
+    assert "fitRace(inside);" in script[script.index("function everyFrame") :]
+
+
 def test_without_a_page_the_demo_speaks_english_and_nobody_presses_buttons():
     page = main.Page()
     assert page.language() == "en" and page.actions() == ""
