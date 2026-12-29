@@ -296,6 +296,22 @@ def test_every_button_of_the_page_does_something_in_the_demo():
     assert buttons and buttons <= set(main.KEY_ACTIONS.values())
 
 
+def test_online_the_page_wears_the_frame_of_the_portfolio():
+    # /frame.js lo publica el portfolio, en el mismo dominio: la barra de arriba y la espera. Va
+    # primero, para que la barra aparezca con la página. Si no está (en la compu, o en la copia de
+    # otro), queda el encabezado de siempre.
+    html = (build.PAGE / "index.html").read_text(encoding="utf-8")
+    project = re.search(r'property="og:url" content="https://[^/]+/([^/]+)/"', html)[1]
+    body = html[html.index("<body") :]
+    frame = f'<script src="/frame.js" data-project="{project}"></script>'
+    assert body.splitlines()[1].strip() == frame
+    script = (build.PAGE / "page.js").read_text(encoding="utf-8")
+    assert 'demoFrame?.wait($("stage"), "python")' in script
+    assert 'addEventListener("demo:lang", (event) => chooseLanguage(event.detail));' in script
+    css = (build.PAGE / "page.css").read_text(encoding="utf-8")
+    assert "[data-framed] .links," in css and "[data-framed] .loading" in css
+
+
 def test_the_language_button_speaks_to_the_demo():
     script = (build.PAGE / "page.js").read_text(encoding="utf-8")
     sent = re.search(r'press\(next === "es" \? "(.)" : "(.)"\)', script)
