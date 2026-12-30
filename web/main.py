@@ -3,17 +3,18 @@
 # ///
 r"""La demo web: el cara a cara en el navegador, con pygbag (Python en WebAssembly).
 
-Es la ventana de duel.py con lo que el navegador no tiene y una tecla más:
+Es la carrera de duel.py. Acá Python corre y dibuja solo la pista; los nombres, los tiempos, el
+resultado y lo que espera cobrar PPO los escribe la página que la rodea (web/page/), que así se leen
+bien en cualquier pantalla y cambian de idioma sin perder la carrera. Lo propio de la demo:
 - **Sin PyTorch:** el cara a cara solo necesita los 74 números de cada rival y el comentarista
   (cuentas de NumPy). Entrenar a PPO sí necesita PyTorch, y eso no corre en el navegador: la demo
   viaja con los dos rivales ya hechos (`champions/`).
 - **Sola:** al terminar una tanda, el resultado queda `HOLD_RESULT` segundos y sigue la otra
   pista. Quien abre el link y no toca nada igual ve las dos.
-- **F = auto más rápido** (`FASTER`): el mismo mundo para los dos, pero con `max_speed=360` en
-  vez de 320. Chocan en la curva donde el comentarista ya se preocupaba.
-- **Sin Esc** (la pestaña no se cierra) y sin archivos (no graba nada).
-- **El teléfono con la página** (`Page`): la página que rodea la demo (web/page/) elige el idioma
-  y tiene botones para quien mira desde el celular, que no tiene teclas.
+- **Un auto más rápido** (`FASTER`): el mismo mundo para los dos, pero con `max_speed=360` en vez
+  de 320. Chocan en la curva donde el comentarista ya se preocupaba.
+- **El teléfono con la página** (`Page`): por ahí la página manda los pedidos (una pista, un auto, la
+  pausa) y la demo le cuenta cómo viene la carrera.
 
 El bucle es `async` porque el navegador necesita que le devuelvan el control en cada cuadro: el
 `await asyncio.sleep(0)` es "dibujá esto y avisame cuando toque el próximo cuadro". El reloj de la
@@ -23,11 +24,13 @@ el doble, se simulan dos pasos y se dibuja una vez.
 Armarla y probarla (desde la carpeta del repo, con .venv):
     python web/build.py           # arma build/site (lo que se sube)
     python web/build.py --serve   # y la sirve en http://127.0.0.1:8000
-En la compu, sin navegador (para comparar):
+En la compu, sin navegador (la pista sola; P cambia de pista, F de auto, Espacio es la pausa y V,
+los sensores):
     python web/main.py
 """
 
 import asyncio
+import json
 import sys
 import time
 from pathlib import Path
@@ -42,33 +45,17 @@ if ROOT != HERE:
     sys.path.insert(0, str(ROOT))
 CHAMPIONS = ROOT / "champions"
 
+from autos import theme
 from autos.storage import load_champion
+from autos.tracks import TRACKS
 from rl.duel import Duel, Rival, duel_config, rival_from_champion, rival_from_pilot
-from rl.lang import tr, use
 from rl.render_duel import DuelRenderer
 from rl.storage import load_pilot
+from rl.theme import ROOM
 
-FASTER = ["max_speed=360"]  # la tecla F: el auto más rápido, para los dos
+FASTER = ["max_speed=360"]  # el auto más rápido, para los dos
 HOLD_RESULT = 8.0  # segundos que queda el resultado antes de pasar a la otra pista
-SHIPPED_NOTE = "Elegidos de corridas de 20 h de manejo"
-WEB_KEYS = [
-    (["P"], "otra pista"),
-    (["R"], "largar de nuevo"),
-    (["F"], "auto más rápido"),
-    (["Espacio"], "pausa"),
-    (["V", "C"], "rayos y checkpoints"),
-]
-# Las mismas letras que manda la página (web/page/page.js): "s" es la pausa, la barra espaciadora.
-KEY_ACTIONS = {
-    pygame.K_p: "p",
-    pygame.K_r: "r",
-    pygame.K_f: "f",
-    pygame.K_SPACE: "s",
-    pygame.K_c: "c",
-    pygame.K_v: "v",
-}
-# Y las que manda el botón del idioma: van en mayúscula para no pisar a las de arriba.
-LANGUAGE_ACTIONS = {"E": "en", "S": "es"}
+CARS = {"usual": False, "faster": True}  # los dos pedidos de auto de la página
 MAX_STEPS = 3  # como mucho, pasos de carrera por cuadro dibujado (ver SimClock)
 REPORT_EVERY = 5.0  # cada cuántos segundos escribe en la consola cómo viene la velocidad
 # En el navegador, sleep(0) espera al próximo cuadro de la pantalla. En la compu no espera nada:
@@ -84,13 +71,13 @@ def load_shipped_rivals(folder: Path) -> tuple[Rival, Rival]:
 
 
 class DuelDemo:
-    """El cara a cara que se maneja solo, más lo que hacen las teclas.
+    """El cara a cara que se maneja solo, más lo que elige quien mira.
 
     Analogía: la pantalla de un bar que pasa una carrera tras otra. Si nadie toca nada, termina,
-    deja el resultado un rato y pasa la siguiente. Si alguien agarra el control remoto (P, R, F,
-    Espacio), manda él.
+    deja el resultado un rato y pasa la siguiente. Si alguien agarra el control remoto (otra pista,
+    otro auto, la pausa), manda él.
 
-    Perilla: `HOLD_RESULT` (cuánto queda el resultado) y `FASTER` (qué cambia la F).
+    Perilla: `HOLD_RESULT` (cuánto queda el resultado) y `FASTER` (qué cambia el auto rápido).
     """
 
     def __init__(self, rivals: tuple[Rival, Rival], track_name: str = "parque"):
@@ -98,18 +85,10 @@ class DuelDemo:
         self.faster = False
         self.duel = Duel(rivals, self._config(), track_name)
         self.held = 0  # pasos que lleva el resultado en pantalla
+        self.number = 1  # cuántas carreras largaron: así la página sabe que empezó otra
 
     def _config(self):
         return duel_config(*self.rivals, FASTER if self.faster else [])
-
-    @property
-    def note(self) -> str:
-        """El renglón del panel debajo del título: de dónde salen, o con qué auto corren."""
-        if not self.faster:
-            return tr(SHIPPED_NOTE)
-        learned = self.rivals[0].cfg.max_speed
-        phrase = "Auto más rápido: {v:g} px/s en vez de {old:g}"
-        return tr(phrase, v=self.duel.cfg.max_speed, old=learned)
 
     def step(self) -> None:
         """Un paso de reloj: la tanda avanza o, si terminó, corre la cuenta del resultado."""
@@ -121,35 +100,24 @@ class DuelDemo:
             return
         self.held += 1
         if self.held >= round(HOLD_RESULT / duel.cfg.dt):
-            self.next_track()
+            names = sorted(TRACKS)
+            self.choose(names[(names.index(duel.track_name) + 1) % len(names)])
 
-    def restart(self) -> None:
-        """R: a la largada en la misma pista."""
-        self.duel.start()
+    def choose(self, track_name: str | None = None, faster: bool | None = None) -> None:
+        """Larga una carrera nueva. Lo que no se dice (la pista o el auto) queda como estaba.
+
+        Elegir la que ya corre también la larga de nuevo. Y si estaba en pausa, arranca: quien
+        elige una carrera quiere verla correr.
+        """
+        track_name = track_name or self.duel.track_name
+        if faster is not None and faster != self.faster:
+            self.faster = faster
+            self.duel = Duel(self.rivals, self._config(), track_name)
+        else:
+            self.duel.start(track_name)
+        self.duel.paused = False
         self.held = 0
-
-    def next_track(self) -> None:
-        """P (o la cuenta del resultado): la otra pista."""
-        self.duel.next_track()
-        self.held = 0
-
-    def toggle_faster(self) -> None:
-        """F: una tanda nueva en la misma pista, con el auto más rápido (o de nuevo el de
-        siempre). Si estaba en pausa, sigue en pausa."""
-        paused = self.duel.paused
-        self.faster = not self.faster
-        self.duel = Duel(self.rivals, self._config(), self.duel.track_name)
-        self.duel.paused = paused
-        self.held = 0
-
-    def speak(self, language: str) -> None:
-        """El botón del idioma: los rivales llevan su nombre puesto, así que se cargan de nuevo.
-        La tanda sigue por donde iba: solo cambian los textos."""
-        use(language)
-        self.rivals = self.duel.rivals = load_shipped_rivals(CHAMPIONS)
-
-    def toggle_pause(self) -> None:
-        self.duel.paused = not self.duel.paused
+        self.number += 1
 
 
 class SimClock:
@@ -223,94 +191,163 @@ def say(text: str) -> None:
 
 
 class Page:
-    """El teléfono entre la demo y la página que la rodea (web/page/). En la compu no hay página.
+    """El teléfono entre la demo y la página que la rodea (web/page/page.js).
 
-    La página deja las teclas de sus botones en `window.demoActions` ("t", "v"...) y la demo las
-    lee en cada cuadro; la demo avisa con `window.demoReady` que ya dibujó el primero, y la página
-    saca el cartel de carga. El idioma viene en la dirección (`?lang=en`) y, si se cambia con la demo
-    andando, como una tecla más (LANGUAGE_ACTIONS): la carrera sigue por donde iba.
+    Son variables de la ventana del navegador. La página deja sus pedidos en `demoActions`, separados
+    por espacios: una pista ("parque"), un auto ("usual" o "faster"), "pause" o "sensors". La demo deja:
+    - `demoReady`: ya dibujó el primer cuadro (la página saca la espera).
+    - `demoState`: la carrera en este cuadro (ver `Demo.tell`).
+
+    Viaja como texto (JSON): es lo que se entiende igual de los dos lados. En la compu no hay página
+    (`window` es None) y no hace nada.
     """
 
-    def __init__(self):
-        self.window = None
-        if sys.platform == "emscripten":  # adentro de pygbag
-            import platform
+    def __init__(self, window=None):
+        self.window = window
+        if window is not None:
+            window.demoActions = ""
 
-            self.window = platform.window
+    def actions(self) -> list[str]:
+        """Lo que se pidió con los botones de la página desde el cuadro anterior."""
+        asked = str(self.window.demoActions) if self.window else ""
+        if asked:
             self.window.demoActions = ""
+        return asked.split()
 
-    def language(self) -> str:
-        """Inglés, salvo que la página pida castellano: el link se manda a gente de afuera."""
-        return "es" if self.window and "lang=es" in str(self.window.location.search) else "en"
-
-    def actions(self) -> str:
-        """Las teclas que se apretaron en los botones de la página desde el cuadro anterior."""
-        pressed = str(self.window.demoActions) if self.window else ""
-        if pressed:
-            self.window.demoActions = ""
-        return pressed
+    def tell(self, name: str, what: dict) -> None:
+        if self.window:
+            setattr(self.window, name, json.dumps(what, separators=(",", ":")))
 
     def ready(self) -> None:
         if self.window:
             self.window.demoReady = True
 
 
-async def main() -> None:
-    page = Page()
-    use(page.language())  # antes de cargar los rivales: llevan su nombre puesto
-    demo = DuelDemo(load_shipped_rivals(CHAMPIONS))
-    cfg = demo.duel.cfg
-    pygame.init()
-    screen = pygame.display.set_mode((cfg.window_width, cfg.window_height))
-    pygame.display.set_caption("Aprendiendo por premios: el cara a cara")
-    renderers: dict[str, DuelRenderer] = {}  # uno por pista: cada uno pinta su fondo una vez
-    clock = SimClock(cfg.dt)
-    meter = SpeedMeter(cfg.dt)
-    show_checkpoints, show_sensors = False, False
+class Demo:
+    """La demo entera, cuadro por cuadro: el cara a cara, el dibujo y la página.
 
+    Recibe la pantalla donde dibujar y la página (`Page`). `frame(elapsed)` avanza la carrera lo que
+    corresponde a esos segundos de reloj, dibuja y le cuenta a la página. No sabe si está en un
+    navegador, y por eso se puede probar sin uno.
+    """
+
+    def __init__(self, screen: pygame.Surface, page: Page):
+        self.screen, self.page = screen, page
+        theme.GRASS = theme.GRASS_STRIPE = ROOM
+        self.bout = DuelDemo(load_shipped_rivals(CHAMPIONS))
+        self.renderers: dict[str, DuelRenderer] = {}  # uno por pista: pinta su fondo una sola vez
+        self.clock = SimClock(self.bout.duel.cfg.dt)
+        self.show_sensors = False
+
+    def act(self, action: str) -> None:
+        """Lo que se pidió. Si no se entiende, no hace nada."""
+        if action == "pause":
+            self.bout.duel.paused = not self.bout.duel.paused
+        elif action == "sensors":
+            self.show_sensors = not self.show_sensors
+        elif action in CARS:
+            self.bout.choose(faster=CARS[action])
+        elif action in TRACKS:
+            self.bout.choose(action)
+
+    def frame(self, elapsed: float) -> tuple[int, float, float]:
+        """Un cuadro. Devuelve cuántos pasos dio y cuánto tardó en correr y en dibujar."""
+        actions = self.page.actions()
+        for action in actions:
+            self.act(action)
+        a = time.perf_counter()
+        steps = self.clock.steps(elapsed)
+        for _ in range(steps):
+            self.bout.step()
+        b = time.perf_counter()
+        # Se dibuja cada cuadro que trajo pasos: con una pantalla de 144 Hz, algunos no traen ninguno.
+        if steps or actions:
+            self.draw()
+        return steps, b - a, time.perf_counter() - b
+
+    def draw(self) -> None:
+        duel = self.bout.duel
+        if duel.track_name not in self.renderers:
+            self.renderers[duel.track_name] = DuelRenderer(self.screen, duel.track, duel.cfg)
+        self.renderers[duel.track_name].draw_track(duel, show_sensors=self.show_sensors)
+        pygame.display.flip()
+        self.tell(duel)
+        self.page.ready()
+
+    def tell(self, duel: Duel) -> None:
+        """Le cuenta a la página todo lo que escribe alrededor de la pista."""
+        cars, n = duel.race.cars, duel.track.n_samples
+        standing, verdict = duel.standing(), duel.verdict()
+        interval = verdict.interval if verdict else standing.interval
+        told = []
+        for i, exam in enumerate(duel.exams()):
+            car = {
+                "at": [round(float(cars.x[i]), 1), round(float(cars.y[i]), 1)],
+                "laps": round(exam.laps, 3),
+                "times": [round(float(seconds), 2) for seconds in duel.lap_times[i]],
+                "out": None if cars.alive[i] or exam.ending == "time" else exam.ending,
+                "seconds": round(exam.seconds, 2),  # cuándo salió, si salió
+            }
+            told.append(car)
+        state = {
+            "race": self.bout.number,
+            "track": duel.track_name,
+            "faster": self.bout.faster,
+            "paused": duel.paused,
+            "sensors": self.show_sensors,
+            "time": round(duel.race.time, 2),
+            "cars": told,
+            "first": None if standing.even else standing.order[0],
+            "interval": None if interval is None else round(float(interval), 2),
+            # Dónde está el auto de PPO en la vuelta y lo que espera cobrar desde ahí.
+            "spot": [duel.commentator.lap, round(duel.commentator.point / n, 4)],
+            "expects": round(duel.expected, 1),
+            "over": duel.done,
+            "winner": verdict.winner if verdict else None,
+        }
+        self.page.tell("demoState", state)
+
+
+# Para quien la corre en la compu, sin página: P y F cambian lo que esté.
+KEY_ACTIONS = {pygame.K_SPACE: "pause", pygame.K_v: "sensors"}
+
+
+def key_action(key: int, demo: Demo) -> str | None:
+    """Qué pide una tecla. La P y la F piden lo que no está corriendo."""
+    if key == pygame.K_p:
+        return next(name for name in sorted(TRACKS) if name != demo.bout.duel.track_name)
+    if key == pygame.K_f:
+        return "usual" if demo.bout.faster else "faster"
+    return KEY_ACTIONS.get(key)
+
+
+def browser_window():
+    """La ventana del navegador, o None en la compu."""
+    if sys.platform != "emscripten":
+        return None
+    import platform  # adentro de pygbag, este `platform` es el puente con la página
+
+    return platform.window
+
+
+async def main() -> None:
+    pygame.init()
+    cfg = duel_config(*load_shipped_rivals(CHAMPIONS), [])
+    # Solo la pista: el panel de la ventana de duel.py acá lo escribe la página.
+    screen = pygame.display.set_mode((cfg.window_width - cfg.panel_width, cfg.window_height))
+    pygame.display.set_caption("Aprendiendo por premios: el cara a cara")
+    demo = Demo(screen, Page(browser_window()))
+    meter = SpeedMeter(cfg.dt)
     last = time.perf_counter()
     while True:
-        actions = page.actions()
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return
-            if event.type == pygame.KEYDOWN:
-                actions += KEY_ACTIONS.get(event.key, "")
-        for action in actions:  # da igual si vino de una tecla o de un botón de la página
-            if action == "p":
-                demo.next_track()
-            elif action == "r":
-                demo.restart()
-            elif action == "f":
-                demo.toggle_faster()
-            elif action == "s":
-                demo.toggle_pause()
-            elif action == "c":
-                show_checkpoints = not show_checkpoints
-            elif action == "v":
-                show_sensors = not show_sensors
-            elif action in LANGUAGE_ACTIONS:
-                demo.speak(LANGUAGE_ACTIONS[action])
-                renderers.clear()  # los anteriores ya dibujaron sus leyendas en el otro idioma
-
+            if event.type == pygame.KEYDOWN and (action := key_action(event.key, demo)):
+                demo.act(action)
         now = time.perf_counter()
-        steps = clock.steps(now - last)
+        meter.add(*demo.frame(now - last))
         last = now
-        a = time.perf_counter()
-        for _ in range(steps):
-            demo.step()
-        b = time.perf_counter()
-        # Se dibuja cada cuadro que trajo pasos (con una pantalla de 144 Hz, algunos no traen
-        # ninguno) o en el que se tocó una tecla.
-        if actions or steps:
-            duel = demo.duel
-            if duel.track_name not in renderers:
-                renderers[duel.track_name] = DuelRenderer(screen, duel.track, cfg, WEB_KEYS)
-            renderers[duel.track_name].draw(duel, demo.note, show_checkpoints, show_sensors)
-            pygame.display.flip()
-            page.ready()
-        c = time.perf_counter()
-        meter.add(steps, b - a, c - b)
         await asyncio.sleep(PAUSE)  # le devuelve el control al navegador hasta el próximo cuadro
 
 
