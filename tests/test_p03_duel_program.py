@@ -76,13 +76,3 @@ def test_note_says_when_the_world_changed():
     assert duel.note_for(duel.EVOLUTION_PATH, duel.PPO_PATH) == duel.SHIPPED_NOTE
     note = duel.note_for(duel.EVOLUTION_PATH, duel.PPO_PATH, ["max_speed=360"])
     assert "max_speed=360" in note and note != duel.SHIPPED_NOTE
-
-
-def test_the_window_and_the_web_say_the_same_note():
-    import importlib.util
-
-    web = Path(__file__).resolve().parents[1] / "web" / "main.py"
-    spec = importlib.util.spec_from_file_location("p03_web_main_note", web)
-    main = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(main)
-    assert duel.SHIPPED_NOTE == main.SHIPPED_NOTE

@@ -17,6 +17,7 @@ from autos.track import Track
 from rl import lang, render_duel, render_practice
 from rl.duel import Duel, duel_config
 from rl.evaluation import Exam
+from rl.theme import ROOM
 
 SAME = {"PPO", "Esc"}  # se escriben igual en los dos idiomas
 
@@ -166,4 +167,9 @@ def test_the_preview_has_the_size_link_previews_ask_for_and_its_text_fits():
     rivals = program.load_rivals(program.EVOLUTION_PATH, program.PPO_PATH)
     image = program.preview_image(rivals, duel_config(*rivals, []), "parque", 1.0)
     assert image.get_size() == program.PREVIEW_SIZE == (1200, 630)
-    assert all(image.get_at((1190, y))[:3] == theme.PANEL for y in range(630))
+    # Contra el borde derecho solo hay plano: ningún renglón se sale de la imagen.
+    edge = np.array([image.get_at((1190, y))[:3] for y in range(630)])
+    assert (
+        np.abs(edge - ROOM).max() <= 4
+    )  # al achicarla, Pygame redondea y el tono se corre un poco
+    assert theme.GRASS != ROOM  # la ventana de duel.py sigue teniendo pasto

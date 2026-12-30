@@ -46,6 +46,7 @@ from rl.lang import tr, use
 from rl.recording import find_ffmpeg, write
 from rl.render_duel import DuelRenderer, format_split, track_words, verdict_lines
 from rl.storage import load_pilot
+from rl.theme import CHALK, CHALK_SOFT, ROOM, on_the_plan
 
 HERE = Path(__file__).parent
 EVOLUTION_PATH = HERE / "champions" / "duelo-evolucion.npz"  # los elegidos de la etapa 3
@@ -57,13 +58,13 @@ HOLD_SECONDS = 3.0  # el último cuadro (con el resultado) queda quieto este tie
 PREVIEW_SIZE = (1200, 630)  # la medida que piden las vistas previas de los links
 PREVIEW_MARGIN = 36  # aire entre la pista y el texto de la vista previa
 PREVIEW_TEXT = (  # (renglón, tamaño de letra, color, espacio que deja arriba)
-    ("Evolution races", 54, theme.INK, 0),
-    ("reinforcement", 54, theme.INK, 2),
-    ("learning", 54, theme.INK, 2),
-    ("The same car and the same tiny", 27, theme.INK_SOFT, 32),
-    ("neural network, trained two", 27, theme.INK_SOFT, 8),
-    ("ways: by evolution and by PPO.", 27, theme.INK_SOFT, 8),
-    ("Lucas Arce", 27, theme.INK, 32),
+    ("Evolution races", 54, CHALK, 0),
+    ("reinforcement", 54, CHALK, 2),
+    ("learning", 54, CHALK, 2),
+    ("The same car and the same tiny", 27, CHALK_SOFT, 32),
+    ("neural network, trained two", 27, CHALK_SOFT, 8),
+    ("ways: by evolution and by PPO.", 27, CHALK_SOFT, 8),
+    ("Lucas Arce", 27, CHALK, 32),
 )
 FASTER_SPEED = 360  # el auto más rápido del gráfico del comentarista (aprendieron con 320)
 
@@ -169,16 +170,21 @@ def preview_image(rivals, cfg: Config, track_name: str, seconds: float) -> pygam
     la pista y, al lado, qué es y quién lo hizo. En inglés: el link se manda a gente de afuera."""
     window = pygame.Surface((cfg.window_width, cfg.window_height))
     duel = Duel(rivals, cfg, track_name)
-    renderer = DuelRenderer(window, duel.track, cfg)
     for _ in range(round(seconds / cfg.dt)):
         duel.tick()
-    renderer.draw(duel, "", show_sensors=True)
+    with on_the_plan():
+        DuelRenderer(window, duel.track, cfg).draw_track(duel, show_sensors=True)
     track = window.subsurface((0, 0, cfg.window_width - cfg.panel_width, cfg.window_height))
     height = PREVIEW_SIZE[1]
     width = round(track.get_width() * height / track.get_height())
-    image = pygame.Surface(PREVIEW_SIZE)
-    image.fill(theme.PANEL)
-    image.blit(pygame.transform.smoothscale(track, (width, height)), (0, 0))
+    # El plano sigue a la derecha de la pista, y ahí va el texto. Se achica todo junto: así no queda
+    # una costura entre los dos azules.
+    plan = pygame.Surface(
+        (round(PREVIEW_SIZE[0] * track.get_height() / height), track.get_height())
+    )
+    plan.fill(ROOM)
+    plan.blit(track, (0, 0))
+    image = pygame.transform.smoothscale(plan, PREVIEW_SIZE)
     lines = [
         (theme.font(size).render(text, True, ink), gap) for text, size, ink, gap in PREVIEW_TEXT
     ]

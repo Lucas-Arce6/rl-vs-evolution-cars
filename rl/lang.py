@@ -17,7 +17,6 @@ EN = {
     # Las teclas
     "otra pista": "other track",
     "largar de nuevo": "restart",
-    "auto más rápido": "faster car",
     "turbo: practicar sin dibujar": "turbo: skip the drawing",
     "terminar y guardar": "finish and save",
     # Los rivales (duel.py)
@@ -74,7 +73,6 @@ EN = {
     "una vuelta": "one lap",
     # De dónde salen los rivales
     "Elegidos de corridas de 20 h de manejo": "Picked from runs of 20 h of driving",
-    "Auto más rápido: {v:g} px/s en vez de {old:g}": "Faster car: {v:g} px/s instead of {old:g}",
     "Perillas: {knobs}": "Settings: {knobs}",
     "{a} contra {b}": "{a} against {b}",
     # La ventana de práctica

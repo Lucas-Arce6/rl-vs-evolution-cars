@@ -20,8 +20,8 @@ PPO agent. Each was picked from a 20-hour run of its method on this track (seed 
 panel shows the gap, lap by lap, and what PPO's critic expects to earn from where the car is.*
 
 **[▶ Watch them race in your browser](https://lucas-arce6.github.io/rl-vs-evolution-cars/)**:
-the real Python code, running in WebAssembly. Nothing to install. Press **F** for a faster car
-and watch where they crash.
+the real Python code, running in WebAssembly. Nothing to install. Give them a faster car and watch
+where they crash, and what PPO expected just before.
 
 This is the sequel to [neuroevolution-cars](https://github.com/Lucas-Arce6/neuroevolution-cars),
 where 200 cars learn to drive with a genetic algorithm written from scratch in NumPy. Here the
@@ -114,7 +114,7 @@ lap.
 
 ![The faster car on Parque: both drivers crash in the same corner at 7 seconds; the critic's line on the panel falls just before](docs/media/faster-car.gif)
 
-*Same race with `max_speed=360`, at real speed. Press F in the web demo to try it.*
+*Same race with `max_speed=360`, at real speed. In the web demo, pick "One 12.5% faster" to try it.*
 
 ### What the knobs showed
 
@@ -140,16 +140,22 @@ lap.
 
 ### The web demo: no PyTorch in the browser
 
-The [web demo](https://lucas-arce6.github.io/rl-vs-evolution-cars/) is `duel.py` running in the
-browser with pygbag, which ships CPython 3.12 and Pygame compiled to WebAssembly. Training PPO
+The [web demo](https://lucas-arce6.github.io/rl-vs-evolution-cars/) runs the same race as `duel.py`
+in the browser with pygbag, which ships CPython 3.12 and Pygame compiled to WebAssembly. Training PPO
 needs PyTorch, which doesn't run there, but racing doesn't: the evolved brain and PPO's driver
 are 74 numbers each, and the critic is a small NumPy network. So the build packs only the
 simulator, the modules the race uses and the two drivers. A test rebuilds that package and runs
 it with PyTorch, Stable-Baselines3 and Gymnasium blocked, so an accidental import can't break
-the page. Measured in Chromium on my desktop: a physics step takes about 1 ms and drawing a frame
-3 to 9 ms, so the race runs in real time. The demo plays by itself: after each race it shows the
-result for 8 seconds and moves to the other track. The page around the race (`web/page/`) has the
-explanation in English and Spanish, and buttons for phones, which have no keys.
+the page. Measured in Chromium: a physics step takes about 1 ms and drawing a frame 2 to 3 ms, so the
+race runs in real time. The demo plays by itself: after each race it shows the result for 8 seconds
+and moves to the other track.
+
+Python only draws the track, on the same blue as the page, and tells the page what is going on. The
+page around it (`web/page/`, in English and Spanish) writes the rest: the lap times, the gap, the
+choice of track and car, and the lap stretched out from start to start with what PPO's critic
+expects at each point. The grey line there is PPO's first lap with the car it knows, noted
+beforehand (`web/laps.py`), so there is something to read while Python loads and something to compare
+with when the car is faster. Point at the strip and the page shows where on the track that is.
 
 ## Run it
 
@@ -191,7 +197,7 @@ command line, for example `python train_ppo.py --set gamma=0.995 --set hidden_ne
 | `rl/render_*.py`, `rl/theme.py`, `rl/recording.py` | Everything that draws, and the GIFs |
 | `rl/lang.py` | The texts on screen, in English |
 | `drive_reward.py`, `train_ppo.py`, `compare.py`, `duel.py` | The programs, one per stage |
-| `web/` | The browser version (`main.py`), the page around it (`page/`) and the build with pygbag (`build.py`) |
+| `web/` | The browser version (`main.py`), the reference lap (`laps.py`), the page around it (`page/`) and the build with pygbag (`build.py`) |
 | `champions/` | The two finalists of the head to head, and generation 29 of the first project |
 | `docs/` | Design document, the plan and a code tour of each stage (in Spanish) |
 | `tests/` | The tests, with pytest |
@@ -252,8 +258,8 @@ carrera, no una alarma probada, pero se ve qué es un crítico: una apuesta sobr
 sube y baja a lo largo de la vuelta.
 
 **Probalo sin instalar nada:** en [la demo web](https://lucas-arce6.github.io/rl-vs-evolution-cars/)
-corre el mismo código de Python en el navegador, con un botón para verla en castellano. Apretá F
-para el auto más rápido.
+corre el mismo código de Python en el navegador, en castellano o en inglés. Elegí el auto más rápido
+y mirá, en la vuelta desenrollada de abajo, cómo cae lo que PPO espera cobrar antes de chocar.
 
 **Cómo correrlo.** Los mismos comandos de [Run it](#run-it). Las ventanas, los comentarios del
 código y los documentos de `docs/` (diseño, planes y un tour del código por etapa) están en
@@ -266,5 +272,6 @@ pull request revisado.
 
 ## License
 
-[MIT](LICENSE). The bundled font, Barlow (`autos/fonts/`), is by The Barlow Project
-Authors under the [SIL Open Font License 1.1](autos/fonts/OFL.txt).
+[MIT](LICENSE). The bundled fonts, Barlow (`autos/fonts/`) by The Barlow Project Authors and
+Archivo (`web/page/fonts/`) by The Archivo Project Authors, are under the
+[SIL Open Font License 1.1](autos/fonts/OFL.txt).

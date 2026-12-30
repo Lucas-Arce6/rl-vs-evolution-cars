@@ -160,7 +160,7 @@ class DuelRenderer:
         cfg: Config,
         keys: list[tuple[list[str], str]] = KEYS,
     ):
-        """`keys`: las teclas que lista el panel (la demo web tiene otras: sin Esc y con F)."""
+        """`keys`: las teclas que lista el panel."""
         pygame.font.init()
         self.surface = surface
         self.track = track
@@ -185,6 +185,18 @@ class DuelRenderer:
         show_checkpoints: bool = False,
         show_sensors: bool = False,
     ) -> None:
+        self.draw_track(duel, show_checkpoints, show_sensors)
+        for rect, image in self._placed_tags(duel):
+            self.surface.blit(image, rect)
+        if duel.done:
+            self._result_card(duel)
+        draw_duel_panel(self.surface, duel, self.cfg, note, self.chart, self.keys)
+
+    def draw_track(
+        self, duel: Duel, show_checkpoints: bool = False, show_sensors: bool = False
+    ) -> None:
+        """Solo la pista con los dos autos, sin nada escrito. Es lo que usa la demo web: ahí los
+        nombres, el resultado y los tiempos los escribe la página."""
         surface, race = self.surface, duel.race
         surface.blit(self.background, (0, 0))
         if show_checkpoints:
@@ -202,11 +214,6 @@ class DuelRenderer:
             surface.blit(sprite, sprite.get_rect(center=center))
             if race.crashed[i]:  # un anillo rojo alrededor del auto: acá chocó
                 surface.blit(self.crash_ring, self.crash_ring.get_rect(center=center))
-        for rect, image in self._placed_tags(duel):
-            surface.blit(image, rect)
-        if duel.done:
-            self._result_card(duel)
-        draw_duel_panel(surface, duel, self.cfg, note, self.chart, self.keys)
 
     def tag_rects(self, duel: Duel) -> list[pygame.Rect]:
         """Dónde va el cartelito de cada uno (para los tests)."""

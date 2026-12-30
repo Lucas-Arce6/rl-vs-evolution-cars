@@ -1,13 +1,15 @@
-"""Tests de la demo web: el reloj de la carrera, lo que hace la demo sola (y con F), y lo que se
-empaqueta para el navegador (sin PyTorch y legible como Python 3.12, el de pygbag)."""
+"""Tests de la demo web: el reloj de la carrera, lo que hace la demo sola y lo que se elige, lo que le
+cuenta a la página, y lo que se empaqueta para el navegador (sin PyTorch y legible como Python 3.12, el
+de pygbag). La página, en un navegador de verdad, está en test_p03_page.py."""
 
 import ast
 import importlib.util
+import json
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")  # nunca abrir ventana en los tests
 
@@ -15,8 +17,6 @@ import pygame
 import pytest
 
 from autos import theme
-from rl import lang
-from rl.render_duel import KEYS, PAD, draw_duel_panel, duel_keys_top
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 
@@ -31,6 +31,7 @@ def load(name: str):
 
 main = load("main")
 build = load("build")
+laps = load("laps")
 DT = 1 / 60
 RIVALS = main.load_shipped_rivals(main.CHAMPIONS)
 
@@ -69,7 +70,7 @@ def test_a_long_freeze_does_not_pile_up_steps_forever():
     assert clock.steps(DT) <= 2
 
 
-# --- Lo que hace la demo sola, y con las teclas --------------------------------------------
+# --- Lo que hace la demo sola, y lo que se elige --------------------------------------------
 
 
 def run_to_the_end(demo) -> None:
@@ -85,86 +86,220 @@ def test_the_result_stays_then_the_other_track_starts():
         demo.step()
     assert demo.duel.track_name == "parque" and demo.duel.done  # el resultado, todavía
     demo.step()
-    assert demo.duel.track_name == "costanera"
+    assert demo.duel.track_name == "costanera" and demo.number == 2
     assert demo.duel.race.time == 0 and not demo.duel.done
 
 
 def test_pause_freezes_the_result_countdown():
     demo = main.DuelDemo(RIVALS)
     run_to_the_end(demo)
-    demo.toggle_pause()
+    demo.duel.paused = True
     for _ in range(2 * round(main.HOLD_RESULT / DT)):
         demo.step()
     assert demo.duel.track_name == "parque"
 
 
-def test_restart_resets_the_countdown():
-    """R con el resultado en pantalla: larga de nuevo y la cuenta de 8 s vuelve a cero."""
+def test_choosing_the_one_that_runs_starts_it_again():
+    """También con el resultado en pantalla: larga de nuevo y la cuenta de 8 s vuelve a cero."""
     demo = main.DuelDemo(RIVALS)
     run_to_the_end(demo)
     for _ in range(round(main.HOLD_RESULT / DT) - 1):
         demo.step()
-    demo.restart()
-    assert demo.duel.track_name == "parque" and demo.duel.race.time == 0
+    demo.choose("parque")
+    assert demo.duel.track_name == "parque" and demo.duel.race.time == 0 and demo.number == 2
     run_to_the_end(demo)
     demo.step()  # si la cuenta no volvió a cero, este paso la cambiaría de pista
     assert demo.duel.track_name == "parque"
 
 
-def test_faster_car_is_360_and_back_to_320():
+def test_the_faster_car_is_360_and_back_to_320():
     demo = main.DuelDemo(RIVALS, "costanera")
     for _ in range(100):
         demo.step()
-    demo.toggle_faster()
+    demo.choose(faster=True)
     assert demo.faster and demo.duel.cfg.max_speed == 360
     assert demo.duel.race.time == 0 and demo.duel.track_name == "costanera"
-    assert "360" in demo.note
-    demo.toggle_faster()
+    demo.choose("parque")  # otra pista, con el mismo auto
+    assert demo.faster and demo.duel.cfg.max_speed == 360 and demo.duel.track_name == "parque"
+    demo.choose(faster=False)
     assert not demo.faster and demo.duel.cfg.max_speed == 320
-    assert demo.note == main.SHIPPED_NOTE
+    assert demo.duel.track_name == "parque"
 
 
-def test_faster_keeps_the_pause():
+def test_choosing_a_race_in_pause_starts_it():
     demo = main.DuelDemo(RIVALS)
-    demo.toggle_pause()
-    demo.toggle_faster()
-    assert demo.duel.paused
-    demo.step()
-    assert demo.duel.race.time == 0  # en pausa no corre
+    for choice in ({"track_name": "costanera"}, {"faster": True}):
+        demo.duel.paused = True
+        demo.choose(**choice)
+        demo.step()
+        assert demo.duel.race.time > 0
 
 
-def test_with_the_faster_car_both_crash_early_in_the_parque():
-    """La perilla de la tecla F: los dos chocan en la primera vuelta (en la compu, 7,08 s)."""
-    demo = main.DuelDemo(RIVALS)
-    demo.toggle_faster()
-    run_to_the_end(demo)
-    assert demo.duel.race.crashed.all() and demo.duel.race.time < 8
+# --- La demo y la página, por teléfono ------------------------------------------------------
 
 
-def test_the_faster_note_fits_the_panel():
-    demo = main.DuelDemo(RIVALS)
-    demo.toggle_faster()
-    cfg = demo.duel.cfg
-    pygame.font.init()
-    assert theme.font(14).size(demo.note)[0] <= cfg.panel_width - 2 * PAD
+@pytest.fixture
+def play():
+    """La demo con una página de mentira. `play(segundos, "pedidos")` devuelve lo que contó."""
+    lawn = theme.GRASS, theme.GRASS_STRIPE
+    window = SimpleNamespace()
+    pygame.display.init()
+    demo = main.Demo(pygame.display.set_mode((940, 800)), main.Page(window))
+
+    def run(seconds: float = DT, actions: str = ""):
+        window.demoActions = actions
+        for _ in range(max(1, round(seconds / DT))):
+            demo.frame(DT)
+        assert window.demoReady is True and window.demoActions == ""
+        return SimpleNamespace(demo=demo, **json.loads(window.demoState))
+
+    yield run
+    theme.GRASS, theme.GRASS_STRIPE = lawn
 
 
-def test_web_keys_fit_in_the_panel():
-    pygame.init()
-    demo = main.DuelDemo(RIVALS)
-    demo.toggle_faster()
-    run_to_the_end(demo)
-    cfg = demo.duel.cfg
-    surface = pygame.Surface((cfg.window_width, cfg.window_height))
-    bottom = draw_duel_panel(surface, demo.duel, cfg, demo.note, keys=main.WEB_KEYS)
-    assert bottom <= duel_keys_top(cfg, main.WEB_KEYS)
-    pygame.quit()
+def test_the_demo_tells_the_page_how_the_race_goes(play):
+    seen = play(12.0)
+    assert (seen.race, seen.track, seen.faster, seen.time, seen.over) == (
+        1,
+        "parque",
+        False,
+        12,
+        False,
+    )
+    evolution, ppo = seen.cars
+    assert evolution["times"] == [9.48] and ppo["times"] == [9.6]  # la primera vuelta del README
+    assert evolution["laps"] > ppo["laps"] > 1 and seen.first == 0
+    assert 0 < seen.interval < 0.4 and evolution["out"] is ppo["out"] is None
+    assert seen.spot[0] == 1 and seen.spot[1] == pytest.approx(ppo["laps"] - 1, abs=0.01)
+    assert 60 < seen.expects < 75 and seen.winner is None
 
 
-def test_the_web_panel_does_not_offer_esc_and_offers_f():
-    assert ["Esc"] not in [caps for caps, _ in main.WEB_KEYS]
-    assert ["F"] in [caps for caps, _ in main.WEB_KEYS]
-    assert len(main.WEB_KEYS) == len(KEYS)  # una menos (Esc) y una más (F)
+def test_at_the_start_nobody_leads(play):
+    seen = play()
+    assert seen.first is None and seen.interval is None
+    assert [car["times"] for car in seen.cars] == [[], []]
+
+
+# (pista, auto) -> quién gana, por cuánto, y cómo terminó cada uno. Los números del README y, con el auto
+# más rápido, los de docs/experiments.
+RACES = {
+    ("parque", "usual"): (0, 0.37, [(5.12, None), (5.08, None)]),
+    ("costanera", "usual"): (0, 0.17, [(4.81, None), (4.79, None)]),
+    ("parque", "faster"): (1, None, [(0.76, "crash"), (0.76, "crash")]),
+    ("costanera", "faster"): (0, None, [(1.26, "crash"), (1.26, "crash")]),
+}
+
+
+@pytest.mark.parametrize(("track", "car"), RACES)
+def test_the_four_races_end_like_in_the_experiments(play, track, car):
+    demo = play(DT, f"{track} {car}").demo
+    run_to_the_end(demo.bout)
+    seen = play()
+    winner, interval, ends = RACES[track, car]
+    assert seen.over and (seen.track, seen.faster) == (track, car == "faster")
+    assert (seen.winner, seen.interval) == (winner, interval)
+    assert [(round(one["laps"], 2), one["out"]) for one in seen.cars] == ends
+
+
+def test_what_ppo_expects_falls_before_the_two_crashes(play):
+    # Lo que cuenta la página ("Qué medí"): en el Parque cae de 68 a 26 en el último medio segundo, y en la
+    # Costanera termina 31 monedas por debajo de cero.
+    seen = play(6.6, "parque faster")
+    assert not seen.over and seen.expects == pytest.approx(68, abs=1)
+    seen = play(0.6)
+    assert seen.over and round(seen.expects) == 26
+    assert [one["seconds"] for one in seen.cars] == [6.9, 7.08]
+    assert round(play(12.0, "costanera faster").expects) == -31
+
+
+def test_the_page_gets_exactly_what_it_reads(play):
+    # page.js lee estos nombres: si acá cambia uno, allá falta un dato sin que nada avise.
+    demo = play(1.0).demo
+    seen, cars = json.loads(demo.page.window.demoState), demo.bout.duel.race.cars
+    names = "race track faster paused sensors time cars first interval spot expects over winner"
+    assert set(seen) == set(names.split())
+    assert {name for car in seen["cars"] for name in car} == {
+        "at",
+        "laps",
+        "times",
+        "out",
+        "seconds",
+    }
+    # Dónde está cada auto, en el dibujo: ahí van los cartelitos.
+    assert [car["at"] for car in seen["cars"]] == [
+        pytest.approx([cars.x[i], cars.y[i]], abs=0.06) for i in (0, 1)
+    ]
+
+
+def test_what_is_not_a_race_does_nothing(play):
+    before = play(1.0)
+    after = play(DT, "monza 7 hola")
+    assert after.race == before.race and after.time > before.time
+
+
+def test_pause_stops_the_clock_and_sensors_come_and_go(play):
+    before = play(0.5)
+    assert not before.sensors
+    paused = play(0.5, "pause sensors")
+    assert paused.paused and paused.time == before.time and paused.sensors
+    going = play(0.5, "pause sensors")
+    assert not going.paused and going.time > before.time and not going.sensors
+
+
+def test_the_keys_ask_for_the_race_that_is_not_running(play):
+    demo = play().demo
+    assert main.key_action(pygame.K_p, demo) == "costanera"
+    assert main.key_action(pygame.K_f, demo) == "faster"
+    demo = play(DT, "costanera faster").demo
+    assert main.key_action(pygame.K_p, demo) == "parque"
+    assert main.key_action(pygame.K_f, demo) == "usual"
+    assert main.key_action(pygame.K_SPACE, demo) == "pause"
+    assert main.key_action(pygame.K_q, demo) is None
+
+
+def test_the_track_is_drawn_on_the_color_of_the_page_with_nothing_written(play, monkeypatch):
+    written = []
+    monkeypatch.setattr(
+        theme.Font, "render", lambda self, text, *rest, **more: written.append(text)
+    )
+    css = (build.PAGE / "page.css").read_text(encoding="utf-8")
+    assert f"--room: #{bytes(main.ROOM).hex()};" in css
+    screen = play(DT).demo.screen
+    for spot in ((10, 10), (100, 10), (930, 790)):  # sin franjas de pasto
+        assert tuple(screen.get_at(spot))[:3] == main.ROOM
+    demo = play(DT, "faster").demo
+    run_to_the_end(demo.bout)
+    play(DT)
+    assert written == []  # ni los nombres ni el resultado: los escribe la página
+
+
+def test_without_a_page_nobody_presses_buttons():
+    page = main.Page()
+    assert page.actions() == []
+    page.tell("demoState", {})
+    page.ready()  # no hay página a quién avisarle: no hace nada
+
+
+# --- La vuelta anotada, que la página dibuja antes de que cargue Python -----------------------
+
+
+def test_the_noted_lap_is_what_comes_out_of_the_race():
+    noted = json.loads(laps.NOTES.read_text(encoding="utf-8"))
+    raced = laps.record()
+    assert noted.keys() == raced.keys() == {"parque", "costanera"}
+    for name, lap in raced.items():
+        assert noted[name]["path"] == lap["path"] and noted[name]["corners"] == lap["corners"]
+        assert len(lap["usual"]) == len(lap["path"])
+        # En otra compu puede cambiar la última cifra.
+        assert noted[name]["usual"] == pytest.approx(lap["usual"], abs=0.5)
+
+
+def test_the_noted_lap_dips_in_the_corner_of_the_readme():
+    parque = json.loads(laps.NOTES.read_text(encoding="utf-8"))["parque"]
+    launched = parque["usual"][100:]  # al largar todavía va despacio
+    lowest = (launched.index(min(launched)) + 100) / len(parque["usual"])
+    assert min(launched) == pytest.approx(65, abs=0.5) and 0.7 < lowest < 0.77
+    assert any(start <= lowest <= end for start, end in parque["corners"])
 
 
 # --- Lo que se empaqueta para el navegador -------------------------------------------------
@@ -207,14 +342,11 @@ for name in ("torch", "stable_baselines3", "gymnasium"):
     sys.modules[name] = None  # "import torch" da ImportError
 import pygame
 import main
-demo = main.DuelDemo(main.load_shipped_rivals(main.CHAMPIONS))
-for _ in range(120):
-    demo.step()
 pygame.init()
-cfg = demo.duel.cfg
-surface = pygame.Surface((cfg.window_width, cfg.window_height))
-main.DuelRenderer(surface, demo.duel.track, cfg, main.WEB_KEYS).draw(demo.duel, demo.note)
-print("anduvo", round(demo.duel.race.time, 2))
+demo = main.Demo(pygame.display.set_mode((940, 800)), main.Page())
+for _ in range(120):
+    demo.frame(1 / 60)
+print("anduvo", round(demo.bout.duel.race.time, 2))
 """
     env = {**os.environ, "SDL_VIDEODRIVER": "dummy", "PYGAME_HIDE_SUPPORT_PROMPT": "1"}
     done = subprocess.run(
@@ -248,15 +380,6 @@ def test_staging_never_empties_a_folder_that_is_not_a_demo(tmp_path):
     assert (other / "importante.txt").exists()
 
 
-def test_the_shipped_note_says_they_come_from_20_hour_runs():
-    """Los elegidos aparecieron a las 17,1 h (evolución) y 11,1 h (PPO) de corridas de 20 h:
-    "con 20 h cada uno" no es exacto (revisión de la etapa 5)."""
-    assert "corridas de 20 h" in main.SHIPPED_NOTE
-    pygame.font.init()
-    cfg = main.DuelDemo(RIVALS).duel.cfg
-    assert theme.font(14).size(main.SHIPPED_NOTE)[0] <= cfg.panel_width - 2 * PAD
-
-
 # --- La página que rodea la carrera ------------------------------------------------------------
 
 
@@ -266,7 +389,7 @@ def test_the_page_and_the_race_end_up_in_one_folder(tmp_path):
     (play / "index.html").write_text("la carrera")
     files = build.assemble(play, tmp_path / "site")
     assert {"index.html", "page.css", "page.js", "preview.png", "play/index.html"} <= set(files)
-    assert "Barlow-Medium.ttf" in files
+    assert {"fonts/Barlow-Medium.ttf", "fonts/Archivo.woff2", "laps.json"} <= set(files)
     assert build.assemble(play, tmp_path / "site") == files  # se rearma sin quejarse
 
 
@@ -279,92 +402,3 @@ def test_the_page_is_not_assembled_over_a_foreign_folder_or_without_a_race(tmp_p
     with pytest.raises(FileNotFoundError, match="no dejó la carrera"):
         build.assemble(tmp_path / "vacia", tmp_path / "site")
     assert (mine / "index.html").read_text() == "no borrar"
-
-
-def test_the_page_says_who_made_it_and_where_the_code_is():
-    html = (build.PAGE / "index.html").read_text(encoding="utf-8")
-    assert '<html lang="en">' in html and "Lucas Arce" in html
-    assert "https://github.com/Lucas-Arce6/rl-vs-evolution-cars" in html
-    assert "https://www.linkedin.com/in/arce-lucas" in html
-    for tag in ("og:title", "og:description", "og:image", "og:url"):
-        assert f'property="{tag}"' in html
-
-
-def test_every_button_of_the_page_does_something_in_the_demo():
-    html = (build.PAGE / "index.html").read_text(encoding="utf-8")
-    buttons = set(re.findall(r'data-action="(.)"', html))
-    assert buttons and buttons <= set(main.KEY_ACTIONS.values())
-
-
-def test_online_the_page_wears_the_frame_of_the_portfolio():
-    # /frame.js lo publica el portfolio, en el mismo dominio: la barra de arriba y la espera. Va
-    # primero, para que la barra aparezca con la página. Si no está (en la compu, o en la copia de
-    # otro), queda el encabezado de siempre.
-    html = (build.PAGE / "index.html").read_text(encoding="utf-8")
-    project = re.search(r'property="og:url" content="https://[^/]+/([^/]+)/"', html)[1]
-    body = html[html.index("<body") :]
-    frame = f'<script src="/frame.js" data-project="{project}"></script>'
-    assert body.splitlines()[1].strip() == frame
-    script = (build.PAGE / "page.js").read_text(encoding="utf-8")
-    assert 'demoFrame?.wait($("stage"), "python")' in script
-    assert 'addEventListener("demo:lang", (event) => chooseLanguage(event.detail));' in script
-    css = (build.PAGE / "page.css").read_text(encoding="utf-8")
-    assert "[data-framed] .links," in css and "[data-framed] .loading" in css
-
-
-def test_the_language_button_speaks_to_the_demo():
-    script = (build.PAGE / "page.js").read_text(encoding="utf-8")
-    sent = re.search(r'press\(next === "es" \? "(.)" : "(.)"\)', script)
-    assert [main.LANGUAGE_ACTIONS[letter] for letter in sent.groups()] == ["es", "en"]
-    assert not set(main.LANGUAGE_ACTIONS) & set(main.KEY_ACTIONS.values())
-
-
-def test_the_page_fixes_the_shape_of_the_race_once_it_is_drawn():
-    # pygbag mide la carrera una sola vez al arrancar. Si el juego todavía no abrió su ventana, la
-    # deja cuadrada (franjas grises a los costados) hasta que alguien agranda el navegador.
-    script = (build.PAGE / "page.js").read_text(encoding="utf-8")
-    fit = script[script.index("function fitRace") :].split("\n}\n")[0]
-    assert 'dispatchEvent(new Event("resize"))' in fit
-    assert "fitRace(inside);" in script[script.index("function everyFrame") :]
-
-
-def test_without_a_page_the_demo_speaks_english_and_nobody_presses_buttons():
-    page = main.Page()
-    assert page.language() == "en" and page.actions() == ""
-    page.ready()  # no hay página a quién avisarle: no hace nada
-
-
-def test_changing_the_language_does_not_restart_the_race():
-    lang.use("en")
-    demo = main.DuelDemo(main.load_shipped_rivals(main.CHAMPIONS))
-    for _ in range(120):
-        demo.step()
-    race, seconds = demo.duel.race, demo.duel.race.time
-    demo.speak("es")
-    assert demo.duel.race is race and race.time == seconds
-    assert demo.duel.rivals[0].name == "Evolución"
-    demo.speak("en")
-    assert demo.duel.rivals[0].name == "Evolution"
-
-
-def test_in_english_the_notes_fit_the_panel():
-    lang.use("en")
-    demo = main.DuelDemo(main.load_shipped_rivals(main.CHAMPIONS))
-    pygame.font.init()
-    for _ in range(2):
-        assert theme.font(14).size(demo.note)[0] <= demo.duel.cfg.panel_width - 2 * PAD
-        demo.toggle_faster()
-
-
-def test_on_a_phone_the_panel_is_cut_between_the_chart_and_the_keys():
-    """En el celular se copia el panel hasta data-panel-height: con el gráfico entero y sin teclas."""
-    html = (build.PAGE / "index.html").read_text(encoding="utf-8")
-    shown = int(re.search(r'data-panel-height="(\d+)"', html)[1])
-    pygame.init()
-    demo = main.DuelDemo(RIVALS)
-    run_to_the_end(demo)  # con todas las vueltas en la tabla, el panel más largo
-    cfg = demo.duel.cfg
-    surface = pygame.Surface((cfg.window_width, cfg.window_height))
-    bottom = draw_duel_panel(surface, demo.duel, cfg, demo.note, keys=main.WEB_KEYS)
-    assert bottom <= shown <= duel_keys_top(cfg, main.WEB_KEYS)
-    pygame.quit()
